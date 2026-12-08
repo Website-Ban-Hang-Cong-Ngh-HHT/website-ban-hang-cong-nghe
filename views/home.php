@@ -1,5 +1,5 @@
 <!-- ========================================================= -->
-<!-- TRANG CHỦ TECH STORE (views/home.php) -->
+<!-- TRANG CHỦ HHT (views/home.php) -->
 <!-- ========================================================= -->
 
 <div class="container pb-5">
@@ -122,51 +122,53 @@
         </div>
 
         <div class="category-grid">
-            <div class="category-card" onclick="filterCategory('phone')">
+            <a class="category-card text-decoration-none" href="index.php?category=phone" onclick="filterCategory('phone'); return false;">
                 <div class="cat-icon"><i class="fa-solid fa-mobile-screen-button"></i></div>
                 <h6 class="cat-name">Điện thoại</h6>
                 <span class="cat-count">iPhone, Galaxy</span>
-            </div>
-            <div class="category-card" onclick="filterCategory('laptop')">
+            </a>
+            <a class="category-card text-decoration-none" href="index.php?category=laptop" onclick="filterCategory('laptop'); return false;">
                 <div class="cat-icon"><i class="fa-solid fa-laptop"></i></div>
                 <h6 class="cat-name">Laptop</h6>
                 <span class="cat-count">MacBook, ASUS, Dell</span>
-            </div>
-            <div class="category-card" onclick="filterCategory('tablet')">
+            </a>
+            <a class="category-card text-decoration-none" href="index.php?category=tablet" onclick="filterCategory('tablet'); return false;">
                 <div class="cat-icon"><i class="fa-solid fa-tablet-screen-button"></i></div>
                 <h6 class="cat-name">Máy tính bảng</h6>
                 <span class="cat-count">iPad Pro, iPad Air</span>
-            </div>
-            <div class="category-card" onclick="filterCategory('accessory')">
+            </a>
+            <a class="category-card text-decoration-none" href="index.php?category=accessory" onclick="filterCategory('accessory'); return false;">
                 <div class="cat-icon"><i class="fa-solid fa-headphones"></i></div>
                 <h6 class="cat-name">Tai nghe</h6>
                 <span class="cat-count">AirPods, Sony</span>
-            </div>
-            <div class="category-card" onclick="filterCategory('accessory')">
+            </a>
+            <a class="category-card text-decoration-none" href="index.php?category=accessory" onclick="filterCategory('accessory'); return false;">
                 <div class="cat-icon"><i class="fa-solid fa-keyboard"></i></div>
                 <h6 class="cat-name">Chuột & Phím</h6>
                 <span class="cat-count">Logitech, DareU</span>
-            </div>
-            <div class="category-card" onclick="filterCategory('promo')">
+            </a>
+            <a class="category-card text-decoration-none" href="index.php?category=promo" onclick="filterCategory('promo'); return false;">
                 <div class="cat-icon text-danger" style="background: rgba(239, 68, 68, 0.1);"><i class="fa-solid fa-fire-flame-curved"></i></div>
                 <h6 class="cat-name text-danger">Khuyến mãi</h6>
                 <span class="cat-count">Giảm tới 50%</span>
-            </div>
+            </a>
         </div>
     </section>
 
     <!-- 3. KHU VỰC KẾT QUẢ TÌM KIẾM HOẶC LỌC DANH MỤC (ẨN MẶC ĐỊNH, HIỆN KHI CẦN) -->
-    <section id="categoryFilterSection" class="mt-4" style="display: none;">
+    <section id="categoryFilterSection" class="mt-4" style="display: <?= $showFilter ? 'block' : 'none' ?>;">
         <div class="section-header bg-white p-3 rounded shadow-sm border">
             <h4 class="section-title mb-0" id="filteredCategoryTitle">
-                <i class="fa-solid fa-filter text-primary"></i> Kết quả lọc sản phẩm
+                <i class="fa-solid fa-filter text-primary"></i> <?= e($filterTitle) ?>
             </h4>
             <button class="btn btn-sm btn-outline-secondary" onclick="document.getElementById('categoryFilterSection').style.display='none';">
                 <i class="fa-solid fa-xmark me-1"></i> Đóng bộ lọc
             </button>
         </div>
         <div class="row mt-3" id="filteredProductsContainer">
-            <!-- Sản phẩm lọc sẽ được JavaScript render vào đây -->
+            <?php if ($showFilter): ?>
+                <?php $products = $filtered; require PATH_VIEW . 'partials/product_grid.php'; ?>
+            <?php endif; ?>
         </div>
     </section>
 
@@ -184,7 +186,7 @@
         </div>
 
         <div class="row" id="featuredProductsContainer">
-            <!-- Sản phẩm nổi bật được JavaScript tự động tạo ở đây -->
+            <?php $products = $featuredProducts; require PATH_VIEW . 'partials/product_grid.php'; ?>
         </div>
     </section>
 
@@ -214,7 +216,7 @@
         </div>
 
         <div class="row" id="newestProductsContainer">
-            <!-- Sản phẩm mới nhất được JavaScript tự động tạo ở đây -->
+            <?php $products = $newestProducts; require PATH_VIEW . 'partials/product_grid.php'; ?>
         </div>
     </section>
 
@@ -233,7 +235,7 @@
         </div>
 
         <div class="row" id="promoProductsContainer">
-            <!-- Sản phẩm khuyến mãi được JavaScript tự động tạo ở đây -->
+            <?php $products = $promoProducts; require PATH_VIEW . 'partials/product_grid.php'; ?>
         </div>
     </section>
 

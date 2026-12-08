@@ -20,7 +20,7 @@ if (!is_admin()) {
 }
 ?>
 <!-- ========================================================================== -->
-<!-- TECH STORE - GIAO DIỆN QUẢN TRỊ ADMIN CHUYÊN NGHIỆP (ADMIN DASHBOARD)      -->
+<!-- HHT - GIAO DIỆN QUẢN TRỊ ADMIN CHUYÊN NGHIỆP (ADMIN DASHBOARD)      -->
 <!-- Bố cục chuẩn E-commerce: Sidebar cố định bên trái, Header Admin, 10 Tabs   -->
 <!-- ========================================================================== -->
 
@@ -61,7 +61,7 @@ if (!is_admin()) {
             <a class="admin-nav-item" onclick="switchAdminTab('products')" id="nav-products">
                 <i class="fa-solid fa-boxes-stacked"></i>
                 <span>Quản lý sản phẩm</span>
-                <span class="badge bg-primary admin-nav-badge" id="sidebarProductCount">16</span>
+                <span class="badge bg-primary admin-nav-badge" id="sidebarProductCount"><?= count($adminProducts ?? []) ?></span>
             </a>
             <a class="admin-nav-item" onclick="switchAdminTab('categories')" id="nav-categories">
                 <i class="fa-solid fa-shapes"></i>
@@ -228,7 +228,7 @@ if (!is_admin()) {
                                 <i class="fa-solid fa-boxes-stacked"></i>
                             </div>
                             <div class="admin-kpi-info">
-                                <h4 id="kpiProductCount">16</h4>
+                                <h4 id="kpiProductCount"><?= count($adminProducts ?? []) ?></h4>
                                 <p>Sản Phẩm Trong Kho</p>
                                 <span class="admin-kpi-trend text-primary"><i class="fa-solid fa-check"></i> Đang kinh doanh tốt</span>
                             </div>
@@ -259,7 +259,7 @@ if (!is_admin()) {
                                     <h5 class="fw-bold mb-1 text-dark">
                                         <i class="fa-solid fa-chart-simple text-primary me-2"></i>Biểu Đồ Doanh Thu 12 Tháng
                                     </h5>
-                                    <p class="text-muted small mb-0">Thống kê doanh số bán hàng công nghệ TECH STORE năm 2026</p>
+                                    <p class="text-muted small mb-0">Thống kê doanh số bán hàng công nghệ HHT năm 2026</p>
                                 </div>
                                 <span class="badge bg-primary px-3 py-2">Đơn vị: Triệu VNĐ</span>
                             </div>
@@ -412,13 +412,13 @@ if (!is_admin()) {
                         <select class="form-select form-select-sm" style="max-width: 160px;" id="adminProductFilterCategory" onchange="filterAdminProducts()">
                             <option value="all">Tất cả danh mục</option>
                             <option value="phone">Điện thoại</option>
-                            <option value="laptop">Laptop</option>
-                            <option value="tablet">Máy tính bảng</option>
-                            <option value="accessory">Phụ kiện</option>
+                            <option value="laptop" <?= (($editProduct['category'] ?? '') === 'laptop') ? 'selected' : '' ?>>Laptop</option>
+                            <option value="tablet" <?= (($editProduct['category'] ?? '') === 'tablet') ? 'selected' : '' ?>>Máy tính bảng</option>
+                            <option value="accessory" <?= (($editProduct['category'] ?? '') === 'accessory') ? 'selected' : '' ?>>Phụ kiện</option>
                         </select>
                     </div>
                     <div class="text-muted small">
-                        Hiển thị: <b id="adminProductFilterCount">0</b> sản phẩm
+                        Hiển thị: <b id="adminProductFilterCount"><?= count($adminProducts ?? []) ?></b> sản phẩm
                     </div>
                 </div>
 
@@ -439,8 +439,63 @@ if (!is_admin()) {
                                     <th class="text-end" style="width: 220px;">Thao Tác</th>
                                 </tr>
                             </thead>
-                            <tbody id="adminProductTableBody">
-                                <!-- Đổ dữ liệu từ JavaScript -->
+                                                        <tbody id="adminProductTableBody">
+                                <?php if (empty($adminProducts)): ?>
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted py-4">Chưa có sản phẩm nào trong MySQL.</td>
+                                    </tr>
+                                <?php else: ?>
+                                    <?php foreach ($adminProducts as $p): ?>
+                                        <?php
+                                            $minPrice = (int)($p['price'] ?? 0);
+                                            $maxPrice = 0;
+                                            foreach (($p['variants'] ?? []) as $v) { $maxPrice = max($maxPrice, (int)($v['price'] ?? 0)); }
+                                            if ($maxPrice <= 0) $maxPrice = $minPrice;
+                                            $totalStock = (int)($p['stock'] ?? 0);
+                                            $variantCount = count($p['variants'] ?? []);
+                                            $isInactive = ($p['status'] ?? 'active') === 'inactive';
+                                            $isOutOfStock = $totalStock <= 0;
+                                            $statusText = $isInactive ? 'Ngừng kinh doanh' : ($isOutOfStock ? 'Hết hàng' : 'Đang bán');
+                                            $statusClass = $isInactive ? 'bg-secondary' : ($isOutOfStock ? 'bg-warning text-dark' : 'bg-success');
+                                            $colorNames = array_values(array_filter(array_map(static fn($c) => is_array($c) ? ($c['name'] ?? '') : (string)$c, $p['colors'] ?? [])));
+                                            $colorLabel = count($colorNames) > 1 ? (count($colorNames) . ' màu') : ($colorNames[0] ?? ($p['color'] ?? 'Đen'));
+                                            $priceLabel = ($minPrice === $maxPrice)
+                                                ? number_format($minPrice, 0, ',', '.') . ' ₫'
+                                                : number_format($minPrice, 0, ',', '.') . ' ₫ - ' . number_format($maxPrice, 0, ',', '.') . ' ₫';
+                                        ?>
+                                        <tr class="<?= $isInactive ? 'opacity-75' : '' ?>">
+                                            <td class="ps-3 fw-bold text-muted">#<?= (int)$p['id'] ?></td>
+                                            <td>
+                                                <img src="<?= htmlspecialchars((string)($p['image'] ?? '')) ?>" alt="<?= htmlspecialchars((string)$p['name']) ?>"
+                                                     class="rounded border" style="width: 50px; height: 50px; object-fit: contain; background: #fff;">
+                                            </td>
+                                            <td>
+                                                <div class="fw-bold text-dark"><?= htmlspecialchars((string)$p['name']) ?></div>
+                                                <span class="badge bg-light text-secondary border small"><?= htmlspecialchars((string)($p['brand'] ?? 'Chính hãng')) ?></span>
+                                            </td>
+                                                                                        <td><span class="badge bg-light text-dark border"><?= htmlspecialchars((string)($p['categoryName'] ?? $p['category'] ?? '')) ?></span></td>
+                                            <td class="text-danger fw-bold" style="font-size: 0.9rem;"><?= $priceLabel ?></td>
+                                            <td>
+                                                <span class="fw-bold <?= $totalStock < 10 ? 'text-danger' : 'text-success' ?>"><?= $totalStock ?></span>
+                                                <span class="text-muted small"> sp</span>
+                                            </td>
+                                            <td><span class="badge bg-secondary-subtle text-secondary border"><?= $variantCount ?> phiên bản</span></td>
+                                            <td><span class="badge <?= $statusClass ?>"><?= $statusText ?></span></td>
+                                            <td class="text-end pe-3">
+                                                <a class="btn btn-primary btn-sm me-1 fw-semibold" href="index.php?action=admin&edit_id=<?= (int)$p['id'] ?>#tab-products" title="Sửa sản phẩm">
+                                                    <i class="fa-solid fa-pen"></i>
+                                                </a>
+                                                <form method="POST" action="index.php?action=product-delete" class="d-inline" onsubmit="return confirm('Xóa sản phẩm này khỏi MySQL?');">
+                                                    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($_SESSION['_csrf'] ?? '') ?>">
+                                                    <input type="hidden" name="id" value="<?= (int)$p['id'] ?>">
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Xóa">
+                                                        <i class="fa-solid fa-trash"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                <?php endif; ?>
                             </tbody>
                         </table>
                     </div>
@@ -566,7 +621,7 @@ if (!is_admin()) {
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-users text-primary me-2"></i>Quản Lý Khách Hàng</h4>
-                        <p class="text-muted small mb-0">Danh sách khách hàng đã đăng ký tài khoản tại TECH STORE</p>
+                        <p class="text-muted small mb-0">Danh sách khách hàng đã đăng ký tài khoản tại HHT</p>
                     </div>
                 </div>
 
@@ -826,13 +881,13 @@ if (!is_admin()) {
             <!-- ===================================================== -->
             <div class="admin-tab-pane" id="tab-settings">
                 <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-sliders text-primary me-2"></i>Cài Đặt Hệ Thống</h4>
-                <p class="text-muted small mb-4">Cấu hình thông tin cửa hàng TECH STORE</p>
+                <p class="text-muted small mb-4">Cấu hình thông tin cửa hàng HHT</p>
 
                 <div class="card border-0 shadow-sm rounded-3 p-4" style="max-width: 680px;">
                     <form onsubmit="event.preventDefault(); alert('Đã lưu cấu hình hệ thống thành công!');">
                         <div class="mb-3">
                             <label class="form-label fw-bold small">Tên Cửa Hàng</label>
-                            <input type="text" class="form-control" value="TECH STORE - Thế Giới Công Nghệ Chính Hãng">
+                            <input type="text" class="form-control" value="HHT - Thế Giới Công Nghệ Chính Hãng">
                         </div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
@@ -841,7 +896,7 @@ if (!is_admin()) {
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold small">Email Liên Hệ</label>
-                                <input type="email" class="form-control" value="contact@techstore.vn">
+                                <input type="email" class="form-control" value="contact@hht.vn">
                             </div>
                         </div>
                         <div class="mb-3">
@@ -875,8 +930,9 @@ if (!is_admin()) {
             <div class="modal-body p-4">
                 <div id="editProductAlert" class="alert alert-danger py-2 small mb-3" style="display: none;" role="alert"></div>
 
-                <form id="editProductForm" onsubmit="event.preventDefault(); saveProductChanges();">
-                    <input type="hidden" id="editProductId">
+                <form id="editProductForm" method="POST" action="index.php?action=product-update">
+                    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($_SESSION['_csrf'] ?? '') ?>">
+                    <input type="hidden" id="editProductId" name="id" value="<?= (int)(['id'] ?? 0) ?>">
 
                     <div class="row g-3">
                         <!-- 1. Tên sản phẩm -->
@@ -884,7 +940,7 @@ if (!is_admin()) {
                             <label for="editProductName" class="form-label fw-semibold small">
                                 Tên sản phẩm <span class="text-danger">*</span>
                             </label>
-                            <input type="text" class="form-control" id="editProductName" required placeholder="Ví dụ: iPhone 15">
+                            <input type="text" class="form-control" id="editProductName" name="name" required value="<?= htmlspecialchars((string)($editProduct['name'] ?? '')) ?>" placeholder="Ví dụ: iPhone 15">
                         </div>
 
                         <!-- 2. Danh mục sản phẩm -->
@@ -892,11 +948,11 @@ if (!is_admin()) {
                             <label for="editProductCategory" class="form-label fw-semibold small">
                                 Danh mục <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select" id="editProductCategory">
-                                <option value="phone">Điện thoại</option>
-                                <option value="laptop">Laptop</option>
-                                <option value="tablet">Máy tính bảng</option>
-                                <option value="accessory">Phụ kiện</option>
+                            <select class="form-select" id="editProductCategory" name="category">
+                                <option value="phone" <?= ((['category'] ?? '') === 'phone') ? 'selected' : '' ?>>Điện thoại</option>
+                                <option value="laptop" <?= ((['category'] ?? '') === 'laptop') ? 'selected' : '' ?>>Laptop</option>
+                                <option value="tablet" <?= ((['category'] ?? '') === 'tablet') ? 'selected' : '' ?>>Máy tính bảng</option>
+                                <option value="accessory" <?= ((['category'] ?? '') === 'accessory') ? 'selected' : '' ?>>Phụ kiện</option>
                             </select>
                         </div>
 
@@ -905,7 +961,21 @@ if (!is_admin()) {
                             <label for="editProductBrand" class="form-label fw-semibold small">
                                 Thương hiệu <span class="text-danger">*</span>
                             </label>
-                            <input type="text" class="form-control" id="editProductBrand" required placeholder="Apple, Samsung...">
+                            <input type="text" class="form-control" id="editProductBrand" name="brand" required value="<?= htmlspecialchars((string)($editProduct['brand'] ?? '')) ?>" placeholder="Apple, Samsung...">
+                        </div>
+
+                        <!-- 3b. Nhiều màu tùy thích (lưu vào cột colors JSON) -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Màu sắc (chọn nhiều)</label>
+                            <div id="editColorList" class="d-flex flex-wrap gap-2 mb-2"></div>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" id="editColorName" placeholder="Tên màu, vd: Xanh ngọc">
+                                <input type="color" class="form-control form-control-color" id="editColorHex" value="#1f2937" title="Chọn mã màu">
+                                <button type="button" class="btn btn-outline-primary" onclick="addColorRow('edit')">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="form-text small">Thêm bao nhiêu màu tùy thích. Bấm vào một màu để xóa.</div>
                         </div>
 
                         <!-- 4. Giá tham chiếu -->
@@ -913,7 +983,7 @@ if (!is_admin()) {
                             <label for="editProductPrice" class="form-label fw-semibold small">
                                 Giá khởi điểm (VNĐ)
                             </label>
-                            <input type="number" class="form-control" id="editProductPrice" readonly style="background-color: #f1f5f9;">
+                            <input type="number" class="form-control" id="editProductPrice" name="price" value="<?= (int)($editProduct['price'] ?? 0) ?>" min="0">
                             <div class="form-text small">Tự động lấy theo phiên bản thấp nhất.</div>
                         </div>
 
@@ -922,7 +992,7 @@ if (!is_admin()) {
                             <label for="editProductStock" class="form-label fw-semibold small">
                                 Tổng tồn kho (Các phiên bản)
                             </label>
-                            <input type="number" class="form-control" id="editProductStock" readonly style="background-color: #f1f5f9;">
+                            <input type="number" class="form-control" id="editProductStock" name="stock" value="<?= (int)($editProduct['stock'] ?? 0) ?>" min="0">
                             <div class="form-text small">Quản lý số lượng tại mục "Biến thể".</div>
                         </div>
 
@@ -931,7 +1001,7 @@ if (!is_admin()) {
                             <label for="editProductStatus" class="form-label fw-semibold small">
                                 Trạng thái kinh doanh <span class="text-danger">*</span>
                             </label>
-                            <select class="form-select" id="editProductStatus">
+                            <select class="form-select" id="editProductStatus" name="status">
                                 <option value="active">Đang kinh doanh</option>
                                 <option value="inactive">Tạm ngừng kinh doanh</option>
                             </select>
@@ -943,7 +1013,7 @@ if (!is_admin()) {
                                 Đường dẫn hình ảnh đại diện chính (URL)
                             </label>
                             <div class="input-group">
-                                <input type="url" class="form-control" id="editProductImage" placeholder="https://images.unsplash.com/..." oninput="previewEditImage()">
+                                <input type="url" class="form-control" id="editProductImage" name="image" value="<?= htmlspecialchars((string)($editProduct['image'] ?? '')) ?>" placeholder="https://..." oninput="previewEditImage()">
                                 <button class="btn btn-outline-secondary" type="button" onclick="previewEditImage()">Xem trước</button>
                             </div>
                         </div>
@@ -959,7 +1029,7 @@ if (!is_admin()) {
                             <label for="editProductDescription" class="form-label fw-semibold small">
                                 Mô tả sản phẩm
                             </label>
-                            <textarea class="form-control" id="editProductDescription" rows="3" placeholder="Nhập mô tả tóm tắt tính năng sản phẩm..."></textarea>
+                            <textarea class="form-control" id="editProductDescription" name="description" rows="3" placeholder="Nhập mô tả sản phẩm..."><?= htmlspecialchars((string)($editProduct['description'] ?? '')) ?></textarea>
                         </div>
                     </div>
                 </form>
@@ -969,7 +1039,7 @@ if (!is_admin()) {
                 <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">
                     <i class="fa-solid fa-xmark me-1"></i> Hủy
                 </button>
-                <button type="button" class="btn btn-primary px-4 fw-bold" onclick="saveProductChanges()">
+                <button type="submit" class="btn btn-primary px-4 fw-bold">
                     <i class="fa-solid fa-floppy-disk me-1"></i> Lưu thay đổi
                 </button>
             </div>
@@ -1078,7 +1148,8 @@ if (!is_admin()) {
             </div>
 
             <div class="modal-body p-4">
-                <form id="addProductForm" onsubmit="handleAddProductWithVariants(event);">
+                <form id="addProductForm" method="POST" action="index.php?action=product-create">
+                    <input type="hidden" name="_csrf" value="<?= htmlspecialchars($_SESSION['_csrf'] ?? '') ?>">
                     <div class="row g-3">
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold small">Tên sản phẩm <span class="text-danger">*</span></label>
@@ -1086,7 +1157,7 @@ if (!is_admin()) {
                         </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label fw-semibold small">Danh mục <span class="text-danger">*</span></label>
-                            <select class="form-select" id="addProductCategory">
+                            <select class="form-select" id="addProductCategory" name="category">
                                 <option value="phone">Điện thoại</option>
                                 <option value="laptop">Laptop</option>
                                 <option value="tablet">Máy tính bảng</option>
@@ -1095,41 +1166,48 @@ if (!is_admin()) {
                         </div>
                         <div class="col-12 col-md-3">
                             <label class="form-label fw-semibold small">Thương hiệu <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="addProductBrand" required placeholder="Apple, Samsung, ASUS...">
+                            <input type="text" class="form-control" id="addProductBrand" name="brand" required placeholder="Apple, Samsung, ASUS...">
                         </div>
 
-                        <!-- Danh sách Màu sắc -->
-                        <div class="col-12 col-md-6">
-                            <label class="form-label fw-semibold small">Danh sách Màu sắc (cách nhau bởi dấu phẩy) <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="addProductColors" required value="Đen, Xanh dương, Hồng, Vàng">
-                            <div class="form-text small">Hệ thống sẽ tạo phiên bản riêng cho từng màu.</div>
+                        <!-- Nhiều màu tùy thích (lưu vào cột colors JSON) -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold small">Màu sắc (chọn nhiều) <span class="text-danger">*</span></label>
+                            <div id="addColorList" class="d-flex flex-wrap gap-2 mb-2"></div>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" id="addColorName" name="colors" placeholder="Tên màu, cách nhau dấu phẩy (vd: Đen, Trắng, Xanh)">
+                                <input type="color" class="form-control form-control-color" id="addColorHex" value="#1f2937" title="Chọn mã màu">
+                                <button type="button" class="btn btn-outline-primary" onclick="addColorRow('add')">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                            <div class="form-text small">Thêm bao nhiêu màu tùy thích. Bấm vào một màu để xóa. Hệ thống sẽ tạo biến thể cho từng màu.</div>
                         </div>
 
                         <!-- Danh sách Dung lượng -->
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold small">Danh sách Dung lượng / Cấu hình (cách nhau bởi dấu phẩy) <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" id="addProductStorages" required value="128GB, 256GB, 512GB">
+                            <input type="text" class="form-control" id="addProductStorages" name="storages" required value="128GB, 256GB, 512GB">
                             <div class="form-text small">Hệ thống sẽ tạo tổ hợp [Màu x Dung lượng].</div>
                         </div>
 
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold small">Giá bán khởi điểm (VNĐ) <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="addProductBasePrice" required min="100000" step="50000" value="18000000">
+                            <input type="number" class="form-control" id="addProductBasePrice" name="price" required min="100000" step="50000" value="18000000">
                         </div>
 
                         <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold small">Tồn kho mặc định mỗi phiên bản <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="addProductBaseStock" required min="0" value="15">
+                            <input type="number" class="form-control" id="addProductBaseStock" name="stock" required min="0" value="15">
                         </div>
 
                         <div class="col-12">
                             <label class="form-label fw-semibold small">Đường dẫn hình ảnh sản phẩm (URL)</label>
-                            <input type="url" class="form-control" id="addProductImage" placeholder="https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80">
+                            <input type="url" class="form-control" id="addProductImage" name="image" placeholder="https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80">
                         </div>
 
                         <div class="col-12">
                             <label class="form-label fw-semibold small">Mô tả sản phẩm</label>
-                            <textarea class="form-control" id="addProductDescription" rows="2" placeholder="Nhập mô tả sản phẩm công nghệ..."></textarea>
+                            <textarea class="form-control" id="addProductDescription" name="description" rows="2" placeholder="Nhập mô tả sản phẩm công nghệ..."></textarea>
                         </div>
                     </div>
 
@@ -1207,7 +1285,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (todayEl) todayEl.innerText = new Date().toLocaleDateString('vi-VN');
 
     // 3. Khởi tạo dữ liệu các bảng
-    renderAdminProductTable();
+    // renderAdminProductTable(); // Đã render bằng PHP thuần phía server
     renderAdminOrdersData();
     renderAdminCustomersData();
 });
@@ -1277,6 +1355,11 @@ function renderAdminProductTable(filterList) {
             ? '<span class="badge bg-secondary">Tạm ngừng</span>' 
             : '<span class="badge bg-success">Đang bán</span>';
 
+        const colorNames = (product.colors || []).map(c => c && c.name).filter(Boolean);
+        const colorText = colorNames.length > 1
+            ? `${colorNames[0]} +${colorNames.length - 1}`
+            : (colorNames[0] || product.color || 'Đen');
+
         return `
             <tr>
                 <td class="ps-3 fw-bold text-muted">#${product.id}</td>
@@ -1290,6 +1373,9 @@ function renderAdminProductTable(filterList) {
                 <td>
                     <div class="fw-bold text-dark">${product.name}</div>
                     <span class="badge bg-light text-secondary border small">${product.brand || 'Chính hãng'}</span>
+                    <span class="badge bg-light text-dark border small">
+                        <i class="fa-solid fa-palette text-primary me-1"></i>${colorText}
+                    </span>
                 </td>
                 <td><span class="badge bg-light text-dark border">${product.categoryName}</span></td>
                 <td>${priceText}</td>
@@ -1903,3 +1989,24 @@ function renderAdminCustomersData() {
     `).join('');
 }
 </script>
+
+
+
+
+
+
+<?php if (!empty($editProduct)): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var modalEl = document.getElementById('editProductModal');
+    if (modalEl && window.bootstrap) {
+        new bootstrap.Modal(modalEl).show();
+    }
+    // đảm bảo tab products đang mở
+    if (typeof switchAdminTab === 'function') { switchAdminTab('products'); }
+});
+</script>
+<?php endif; ?>
+
+
+

@@ -37,7 +37,7 @@ $alertIcon = $alertType === 'success'
                 <i class="fa-solid fa-shield-halved fa-3x text-primary"></i>
             </div>
             <h3>Đăng Nhập Hệ Thống</h3>
-            <p>Chào mừng bạn quay trở lại với TECH STORE</p>
+            <p>Chào mừng bạn quay trở lại với HHT</p>
         </div>
 
         <!-- Thân thẻ Đăng nhập -->

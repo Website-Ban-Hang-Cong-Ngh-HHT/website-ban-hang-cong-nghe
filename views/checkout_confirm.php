@@ -37,7 +37,7 @@
         </div>
         <h3 class="fw-bold text-dark mb-2">ĐẶT HÀNG THÀNH CÔNG!</h3>
         <p class="text-muted mb-4" style="max-width: 600px; margin: 0 auto;">
-            Cảm ơn bạn đã tin tưởng mua sắm tại <b>TECH STORE</b>. Đơn hàng của bạn đã được ghi nhận trên hệ thống và nhân viên chăm sóc khách hàng sẽ liên hệ với bạn trong vòng 15-30 phút để xác nhận.
+            Cảm ơn bạn đã tin tưởng mua sắm tại <b>HHT</b>. Đơn hàng của bạn đã được ghi nhận trên hệ thống và nhân viên chăm sóc khách hàng sẽ liên hệ với bạn trong vòng 15-30 phút để xác nhận.
         </p>
 
         <!-- Thẻ tóm tắt thông tin đơn hàng vừa tạo thành công -->

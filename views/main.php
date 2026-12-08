@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $title ?? 'TECH STORE - Siêu Thị Đồ Công Nghệ Chính Hãng' ?></title>
+    <title><?= $title ?? 'HHT - Siêu Thị Đồ Công Nghệ Chính Hãng' ?></title>
 
     <!-- Token CSRF dùng cho các request POST (đăng xuất...) -->
     <meta name="csrf-token" content="<?= e(csrf_token()) ?>">
@@ -20,7 +20,7 @@
     <!-- 3. Bootstrap 5.3.3 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
-    <!-- 4. File CSS tùy biến chính của TECH STORE -->
+    <!-- 4. File CSS tùy biến chính của HHT -->
     <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
@@ -31,6 +31,15 @@ $isAdminPage  = (isset($view) && $view === 'admin');
 $authUser     = current_user();
 $isAdminUser  = ($authUser['role'] ?? '') === 'admin';
 $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
+
+$cartCount = 0;
+if ($authUser && !$isAdminUser) {
+    try {
+        $cartCount = (new CartModel())->count();
+    } catch (Throwable $e) {
+        $cartCount = 0;
+    }
+}
 ?>
 
 <?php if ($isAdminPage): ?>
@@ -62,14 +71,14 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
     <header class="main-header">
         <div class="container">
             <div class="row align-items-center">
-                <!-- 2.1. Logo TECH STORE -->
+                <!-- 2.1. Logo HHT -->
                 <div class="col-6 col-lg-3">
                     <a href="index.php" class="brand-logo text-decoration-none">
                         <div class="logo-icon">
                             <i class="fa-solid fa-microchip"></i>
                         </div>
                         <div>
-                            <span>TECH<span class="brand-highlight">STORE</span></span>
+                            <span>H<span class="brand-highlight">HT</span></span>
                             <div style="font-size: 0.65rem; font-weight: 500; color: #64748b; letter-spacing: 1px; text-transform: uppercase;">World of Tech</div>
                         </div>
                     </a>
@@ -77,11 +86,13 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
 
                 <!-- 2.2. Thanh tìm kiếm sản phẩm -->
                 <div class="col-12 col-lg-5 order-3 order-lg-2 mt-2 mt-lg-0">
-                    <form id="searchForm" class="search-wrapper mx-auto">
-                        <input type="text" 
-                               id="searchInput" 
-                               class="form-control search-input" 
-                               placeholder="Tìm kiếm iPhone, MacBook, Laptop ASUS, Dell..." 
+                    <form id="searchForm" class="search-wrapper mx-auto" action="index.php" method="get">
+                        <input type="text"
+                               id="searchInput"
+                               name="q"
+                               value="<?= e($_GET['q'] ?? '') ?>"
+                               class="form-control search-input"
+                               placeholder="Tìm kiếm iPhone, MacBook, Laptop ASUS, Dell..."
                                autocomplete="off">
                         <button type="submit" class="search-btn" title="Tìm kiếm">
                             <i class="fa-solid fa-magnifying-glass"></i>
@@ -96,7 +107,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                     <button type="button" class="header-action-btn cart-btn" onclick="moModalGioHang()" title="Xem giỏ hàng">
                         <i class="fa-solid fa-cart-shopping fa-lg"></i>
                         <span class="d-none d-sm-inline">Giỏ hàng</span>
-                        <span id="cartBadgeCount" class="cart-badge" style="display: none;">0</span>
+                        <span id="cartBadgeCount" class="cart-badge" style="<?= $cartCount > 0 ? '' : 'display: none;' ?>"><?= $cartCount ?></span>
                     </button>
 
                     <!-- Khối hiển thị khi CHƯA đăng nhập -->
@@ -183,27 +194,27 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="index.php" onclick="filterCategory('phone'); return false;">
+                        <a class="nav-link" href="index.php?category=phone" onclick="filterCategory('phone'); return false;">
                             <i class="fa-solid fa-mobile-screen-button"></i> Điện thoại
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="index.php" onclick="filterCategory('laptop'); return false;">
+                        <a class="nav-link" href="index.php?category=laptop" onclick="filterCategory('laptop'); return false;">
                             <i class="fa-solid fa-laptop"></i> Laptop
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="index.php" onclick="filterCategory('tablet'); return false;">
+                        <a class="nav-link" href="index.php?category=tablet" onclick="filterCategory('tablet'); return false;">
                             <i class="fa-solid fa-tablet-screen-button"></i> Máy tính bảng
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" href="index.php" onclick="filterCategory('accessory'); return false;">
+                        <a class="nav-link" href="index.php?category=accessory" onclick="filterCategory('accessory'); return false;">
                             <i class="fa-solid fa-headphones"></i> Phụ kiện
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link hot-deal" href="index.php" onclick="filterCategory('promo'); return false;">
+                        <a class="nav-link hot-deal" href="index.php?category=promo" onclick="filterCategory('promo'); return false;">
                             <i class="fa-solid fa-bolt"></i> Khuyến mãi HOT
                         </a>
                     </li>
@@ -240,10 +251,10 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                 <!-- Cột 1: Giới thiệu cửa hàng -->
                 <div class="col-12 col-md-6 col-lg-4">
                     <a href="index.php" class="footer-brand text-decoration-none">
-                        TECH<span>STORE</span>
+                        HHT
                     </a>
                     <p class="footer-desc">
-                        TECH STORE là chuỗi bán lẻ thiết bị công nghệ hàng đầu, chuyên cung cấp điện thoại thông minh, laptop, máy tính bảng và phụ kiện chính hãng với giá tốt nhất thị trường.
+                        HHT là chuỗi bán lẻ thiết bị công nghệ hàng đầu, chuyên cung cấp điện thoại thông minh, laptop, máy tính bảng và phụ kiện chính hãng với giá tốt nhất thị trường.
                     </p>
                     <div class="d-flex gap-2">
                         <a href="javascript:void(0)" class="btn btn-outline-light btn-sm rounded-circle" style="width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;"><i class="fa-brands fa-facebook-f"></i></a>
@@ -289,7 +300,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                     </div>
                     <div class="footer-contact-item">
                         <i class="fa-solid fa-envelope"></i>
-                        <span>Email liên hệ: <b>contact@techstore.vn</b></span>
+                        <span>Email liên hệ: <b>contact@hht.vn</b></span>
                     </div>
                     <div class="footer-contact-item">
                         <i class="fa-solid fa-clock"></i>
@@ -303,7 +314,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
         <div class="footer-bottom text-center">
             <div class="container">
                 <p class="mb-0">
-                    © 2026 <b>TECH STORE</b> - Dự án thực hành thiết kế Website Bán Hàng Công Nghệ Front-End. Giữ toàn quyền.
+                    © 2026 <b>HHT</b> - Dự án thực hành thiết kế Website Bán Hàng Công Nghệ Front-End. Giữ toàn quyền.
                 </p>
             </div>
         </div>
@@ -399,6 +410,31 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
     <!-- Bootstrap 5.3.3 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
+    <?php
+    $useStorefrontJs = in_array($view ?? '', ['home', 'product_detail_page'], true);
+    ?>
+
+    <?php if (!$useStorefrontJs): ?>
+        <!-- Trang admin / thanh toán / theo dõi đơn vẫn dùng bộ dữ liệu sản phẩm hiện có -->
+        <?php
+        try {
+            $jsProducts = (new ProductModel())->allForApi();
+        } catch (Throwable $e) {
+            $jsProducts = [];
+        }
+        ?>
+        <script>
+            window.PRODUCTS = <?= json_encode(
+                $jsProducts,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            ) ?: '[]' ?>;
+            window.PRODUCTS_ERROR = <?= json_encode(
+                $jsProducts ? '' : 'Chưa có sản phẩm trong MySQL. Hãy import database/hhta_products.sql.',
+                JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+            ) ?>;
+        </script>
+    <?php endif; ?>
+
     <!-- Trạng thái đăng nhập do PHP (session MySQL) truyền sang JavaScript -->
     <script>
         window.CURRENT_USER = <?php
@@ -418,8 +454,13 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
         ?>;
     </script>
 
-    <!-- File JavaScript chính điều khiển toàn bộ chức năng -->
-    <script src="assets/js/main.js"></script>
+    <?php if ($useStorefrontJs): ?>
+        <!-- Trang cửa hàng: PHP render sẵn HTML, JS chỉ gửi request và gắn HTML trả về -->
+        <script src="assets/js/store.js"></script>
+    <?php else: ?>
+        <!-- File JavaScript chính cho các trang quản trị / thanh toán hiện có -->
+        <script src="assets/js/main.js"></script>
+    <?php endif; ?>
 
 </body>
 

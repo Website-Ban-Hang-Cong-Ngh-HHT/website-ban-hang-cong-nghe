@@ -80,7 +80,7 @@ class AuthController
             }
         }
 
-        $title = 'Đăng nhập - TECH STORE';
+        $title = 'Đăng nhập - HHT';
         $view  = 'login';
 
         require_once PATH_VIEW . 'main.php';
@@ -170,7 +170,7 @@ class AuthController
             }
         }
 
-        $title = 'Đăng ký tài khoản - TECH STORE';
+        $title = 'Đăng ký tài khoản - HHT';
         $view  = 'register';
 
         require_once PATH_VIEW . 'main.php';

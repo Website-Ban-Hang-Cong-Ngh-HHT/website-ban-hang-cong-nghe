@@ -10,6 +10,13 @@ if (!is_logged_in()) {
     exit;
 }
 ?>
+<!-- Giỏ hàng do PHP session cung cấp; JavaScript chỉ hiển thị lại -->
+<script>
+    window.HHT_PHP_CART = <?= json_encode(
+        $checkoutCart ?? [],
+        JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    ) ?: '[]' ?>;
+</script>
 <!-- ================================================================= -->
 <!-- TRANG THANH TOÁN GIAO DIỆN SHOPEE (views/checkout.php)             -->
 <!-- CODE DÀNH CHO SINH VIÊN MỚI HỌC FRONT-END: HTML, CSS, JS CƠ BẢN    -->
@@ -41,7 +48,7 @@ if (!is_logged_in()) {
             </div>
             <h3 class="fw-bold text-dark mb-2">ĐẶT HÀNG THÀNH CÔNG!</h3>
             <p class="text-muted mb-4">
-                Cảm ơn bạn đã mua hàng tại <b>TECH STORE</b>. Đơn hàng của bạn đã được lưu vào hệ thống và đang được chuẩn bị giao đến bạn.
+                Cảm ơn bạn đã mua hàng tại <b>HHT</b>. Đơn hàng của bạn đã được lưu vào hệ thống và đang được chuẩn bị giao đến bạn.
             </p>
 
             <!-- Hộp tóm tắt đơn hàng vừa đặt -->
@@ -144,7 +151,7 @@ if (!is_logged_in()) {
                 <!-- Tên Shop kiểu Shopee Mall -->
                 <div class="px-3 py-2 border-bottom bg-light d-flex align-items-center gap-2">
                     <span class="badge-shopee-mall">Mall</span>
-                    <strong class="text-dark small">TECH STORE Official Store</strong>
+                    <strong class="text-dark small">HHT Official Store</strong>
                     <span class="text-success small ms-2"><i class="fa-regular fa-comment-dots"></i> Chat ngay</span>
                 </div>
 
@@ -234,7 +241,7 @@ if (!is_logged_in()) {
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="fa-solid fa-ticket text-shopee fs-5"></i>
-                        <span class="fw-bold text-dark fs-6">TECH STORE / Shopee Voucher</span>
+                        <span class="fw-bold text-dark fs-6">HHT / Shopee Voucher</span>
                     </div>
 
                     <!-- Khu vực chọn Voucher hoặc nhập mã -->
@@ -277,8 +284,8 @@ if (!is_logged_in()) {
                     <div class="row g-2 small text-muted">
                         <div class="col-12 col-md-4">Ngân hàng: <b class="text-dark">MB Bank (Quân Đội)</b></div>
                         <div class="col-12 col-md-4">Số tài khoản: <b class="text-primary font-monospace fs-6">0988123456</b></div>
-                        <div class="col-12 col-md-4">Chủ tài khoản: <b class="text-dark">TECH STORE VIETNAM</b></div>
-                        <div class="col-12">Nội dung chuyển khoản: <span class="badge bg-warning text-dark font-monospace">TECHSTORE [Số điện thoại của bạn]</span></div>
+                        <div class="col-12 col-md-4">Chủ tài khoản: <b class="text-dark">HHT VIETNAM</b></div>
+                        <div class="col-12">Nội dung chuyển khoản: <span class="badge bg-warning text-dark font-monospace">HHT [Số điện thoại của bạn]</span></div>
                     </div>
                     <div class="text-muted small mt-2 fst-italic">
                         * Nhân viên sẽ liên hệ xác nhận ngay sau khi nhận được chuyển khoản.
@@ -319,7 +326,7 @@ if (!is_logged_in()) {
                         </div>
 
                         <div class="text-muted small mb-3 text-end" style="font-size: 12px;">
-                            Nhấn "Đặt hàng" đồng nghĩa với việc bạn đồng ý tuân theo <a href="javascript:void(0)" class="text-decoration-none">Điều khoản Shopee / TECH STORE</a>
+                            Nhấn "Đặt hàng" đồng nghĩa với việc bạn đồng ý tuân theo <a href="javascript:void(0)" class="text-decoration-none">Điều khoản Shopee / HHT</a>
                         </div>
 
                         <!-- Nút Đặt hàng Shopee lớn màu cam đỏ -->
@@ -572,7 +579,12 @@ function khoiTaoTrangThanhToan() {
 // 3. QUẢN LÝ GIỎ HÀNG (LẤY TỪ LOCALSTORAGE)
 // ===================================================================
 function layGioHang() {
-    // Gọi hàm getCart() có sẵn từ main.js hoặc đọc trực tiếp từ localStorage
+    // Giỏ hàng chính thức nằm trong PHP session và được PHP truyền sang khi tải trang.
+    if (Array.isArray(window.HHT_PHP_CART)) {
+        return window.HHT_PHP_CART;
+    }
+
+    // Phương án dự phòng cho dữ liệu cũ còn trong localStorage.
     if (typeof getCart === "function") {
         return getCart();
     }
@@ -1273,7 +1285,7 @@ function tinhTongTien() {
 // ===================================================================
 // 10. XỬ LÝ KHI NGƯỜI DÙNG BẤM "ĐẶT HÀNG"
 // ===================================================================
-function xuLyDatHang() {
+async function xuLyDatHang() {
     // 0. Bắt buộc đăng nhập trước khi đặt hàng
     if (typeof kiemTraDangNhap === "function" && !kiemTraDangNhap()) {
         chuyenDenTrangDangNhap("Vui lòng đăng nhập để đặt hàng!", "index.php?action=checkout");
@@ -1300,28 +1312,7 @@ function xuLyDatHang() {
         btnDatHang.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang xử lý đặt hàng...';
     }
 
-    // 1. Trừ số lượng tồn kho của từng phiên bản trong PRODUCTS
-    if (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) {
-        for (var i = 0; i < cart.length; i++) {
-            var item = cart[i];
-            for (var p = 0; p < PRODUCTS.length; p++) {
-                if (PRODUCTS[p].id === item.id && PRODUCTS[p].variants) {
-                    for (var v = 0; v < PRODUCTS[p].variants.length; v++) {
-                        if (PRODUCTS[p].variants[v].sku === item.sku) {
-                            if (PRODUCTS[p].variants[v].stock >= item.quantity) {
-                                PRODUCTS[p].variants[v].stock -= item.quantity;
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        if (typeof saveStoredProducts === "function") {
-            saveStoredProducts(PRODUCTS);
-        }
-    }
-
-    // 2. Tính tiền và tạo mã đơn hàng
+    // 1. Tính tiền và tạo mã đơn hàng tạm (mã chính thức sẽ do PHP trả về)
     var ketQuaTien = tinhTongTien();
 
     // Kiểm tra điều kiện vận chuyển hỏa tốc tại thời điểm nhấn nút Đặt hàng
@@ -1385,7 +1376,56 @@ function xuLyDatHang() {
         items: cart
     };
 
-    // 3. Lưu đơn hàng vào danh sách đơn hàng của hệ thống (localStorage)
+    // 2. Gửi đơn hàng lên PHP/MySQL. PHP kiểm tra lại giỏ hàng, giá và tồn kho.
+    var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+
+    try {
+        var response = await fetch("index.php?action=place-order", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: {
+                "Content-Type": "application/json",
+                "Accept": "application/json",
+                "X-CSRF-Token": csrfToken
+            },
+            body: JSON.stringify({
+                _csrf: csrfToken,
+                fulfillmentMethod: "delivery",
+                paymentMethod: tenPhuongThuc,
+                shippingMethod: phuongThucVanChuyenHienTai,
+                shippingFee: ketQuaTien.phiVanChuyen,
+                discount: ketQuaTien.giamGiaShip + ketQuaTien.giamGiaVoucher,
+                voucher: maVoucherHienTai,
+                customer: {
+                    fullName: diaChi.hoTen,
+                    phone: diaChi.soDienThoai,
+                    email: (currentUser && currentUser.email) ? currentUser.email : "",
+                    fullAddress: diaChiDayDu,
+                    note: loiNhan
+                }
+            })
+        });
+
+        var responseData = await response.json();
+        if (!response.ok || !responseData.success) {
+            throw new Error(responseData.message || "Không thể lưu đơn hàng.");
+        }
+
+        maDonHang = responseData.order.orderId;
+        donHangMoi.id = maDonHang;
+        donHangMoi.total = responseData.order.total;
+        ketQuaTien.tongThanhToan = responseData.order.total;
+    } catch (error) {
+        alert(error.message || "Không thể đặt hàng. Vui lòng thử lại.");
+        if (btnDatHang) {
+            btnDatHang.disabled = false;
+            btnDatHang.innerHTML = 'Đặt hàng';
+        }
+        return;
+    }
+
+    // 3. Lưu bản sao đơn hàng vào localStorage để trang theo dõi hiện tại vẫn hoạt động.
     var orders = (typeof getStoredOrders === "function") ? getStoredOrders() : [];
     orders.unshift(donHangMoi);
     if (typeof saveStoredOrders === "function") {
@@ -1396,6 +1436,7 @@ function xuLyDatHang() {
     }
 
     // 4. Xóa giỏ hàng sau khi đặt thành công
+    window.HHT_PHP_CART = [];
     if (typeof saveCart === "function") {
         saveCart([]);
     } else {

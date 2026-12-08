@@ -73,7 +73,8 @@ if (!function_exists('csrf_field')) {
 if (!function_exists('csrf_verify')) {
     function csrf_verify(): bool
     {
-        $token = $_POST['_csrf'] ?? '';
+        // Hỗ trợ cả form POST (_csrf) và AJAX (header X-CSRF-Token).
+        $token = $_POST['_csrf'] ?? $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
 
         return is_string($token)
             && !empty($_SESSION['_csrf'])
@@ -126,6 +127,14 @@ if (!function_exists('verify_password')) {
         }
 
         return hash_equals($storedPassword, $plainPassword);
+    }
+}
+
+if (!function_exists('format_vnd')) {
+    // Định dạng tiền Việt Nam: 18.000.000 ₫
+    function format_vnd($amount): string
+    {
+        return number_format((float) $amount, 0, ',', '.') . ' ₫';
     }
 }
 

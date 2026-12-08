@@ -14,369 +14,44 @@
  */
 
 // =============================================================
-// PHẦN 1: DANH SÁCH SẢN PHẨM MẪU VỚI BIẾN THỂ (PRODUCT VARIANTS)
+// PHẦN 1: DỮ LIỆU SẢN PHẨM ĐƯỢC NẠP TỪ MYSQL
+// products + product_colors + product_variants
+// (xem database/hhta_products.sql)
 // =============================================================
-const DEFAULT_PRODUCTS = [
-    // ---------------------------------------------------------
-    // 1. iPhone 15 (Mô hình sản phẩm chuẩn theo yêu cầu đề bài)
-    // ---------------------------------------------------------
-    {
-        id: 1,
-        name: "iPhone 15",
-        brand: "Apple",
-        category: "phone",
-        categoryName: "Điện thoại",
-        image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80",
-        description: "iPhone 15 đột phá với màn hình Dynamic Island thông minh, camera chính 48MP sắc nét gấp 4 lần, cổng sạc USB-C hiện đại và mặt lưng kính pha màu bền bỉ tuyệt đẹp.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 4.9,
-        reviews: 245,
-        // Danh sách màu sắc
-        colors: [
-            { name: "Đen", hex: "#1f2937", image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80" },
-            { name: "Xanh dương", hex: "#38bdf8", image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop&q=80" },
-            { name: "Hồng", hex: "#f472b6", image: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=600&auto=format&fit=crop&q=80" },
-            { name: "Vàng", hex: "#facc15", image: "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=600&auto=format&fit=crop&q=80" }
-        ],
-        // Danh sách dung lượng
-        storages: ["128GB", "256GB", "512GB"],
-        // Danh sách các tổ hợp biến thể thực tế (SKU, Màu, Dung lượng, Giá bán, Giá gốc, Tồn kho)
-        variants: [
-            {
-                sku: "IP15-BLK-128",
-                color: "Đen",
-                storage: "128GB",
-                price: 18000000,
-                originalPrice: 20000000,
-                stock: 20,
-                image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-BLK-256",
-                color: "Đen",
-                storage: "256GB",
-                price: 20000000,
-                originalPrice: 22500000,
-                stock: 15,
-                image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-BLK-512",
-                color: "Đen",
-                storage: "512GB",
-                price: 24000000,
-                originalPrice: 26500000,
-                stock: 8,
-                image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-BLU-128",
-                color: "Xanh dương",
-                storage: "128GB",
-                price: 18000000,
-                originalPrice: 20000000,
-                stock: 18,
-                image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-BLU-256",
-                color: "Xanh dương",
-                storage: "256GB",
-                price: 20500000,
-                originalPrice: 23000000,
-                stock: 12,
-                image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-PNK-128",
-                color: "Hồng",
-                storage: "128GB",
-                price: 18500000,
-                originalPrice: 20500000,
-                stock: 10,
-                image: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-PNK-256",
-                color: "Hồng",
-                storage: "256GB",
-                price: 21000000,
-                originalPrice: 23500000,
-                stock: 7,
-                image: "https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?w=600&auto=format&fit=crop&q=80"
-            },
-            {
-                sku: "IP15-YEL-128",
-                color: "Vàng",
-                storage: "128GB",
-                price: 18000000,
-                originalPrice: 20000000,
-                stock: 0, // Hết hàng để kiểm tra trường hợp tồn kho = 0!
-                image: "https://images.unsplash.com/photo-1574944985070-8f3ebc6b79d2?w=600&auto=format&fit=crop&q=80"
-            }
-        ]
-    },
 
-    // ---------------------------------------------------------
-    // 2. iPhone 16 Pro Max
-    // ---------------------------------------------------------
-    {
-        id: 2,
-        name: "iPhone 16 Pro Max",
-        brand: "Apple",
-        category: "phone",
-        categoryName: "Điện thoại",
-        image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80",
-        description: "iPhone 16 Pro Max với chip A18 Pro mạnh mẽ, khung viền Titan siêu bền nhẹ, nút Điều khiển Camera tiện lợi và màn hình 6.9 inch lớn nhất từng có.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 5.0,
-        reviews: 312,
-        colors: [
-            { name: "Titan Tự Nhiên", hex: "#9ca3af", image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80" },
-            { name: "Titan Sa Mạc", hex: "#d97706", image: "https://images.unsplash.com/photo-1556656793-08538906a9f8?w=600&auto=format&fit=crop&q=80" },
-            { name: "Titan Đen", hex: "#111827", image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["256GB", "512GB", "1TB"],
-        variants: [
-            { sku: "IP16PM-NAT-256", color: "Titan Tự Nhiên", storage: "256GB", price: 34990000, originalPrice: 36990000, stock: 25, image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80" },
-            { sku: "IP16PM-NAT-512", color: "Titan Tự Nhiên", storage: "512GB", price: 40990000, originalPrice: 42990000, stock: 15, image: "https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80" },
-            { sku: "IP16PM-DES-256", color: "Titan Sa Mạc", storage: "256GB", price: 35490000, originalPrice: 37490000, stock: 20, image: "https://images.unsplash.com/photo-1556656793-08538906a9f8?w=600&auto=format&fit=crop&q=80" },
-            { sku: "IP16PM-BLK-256", color: "Titan Đen", storage: "256GB", price: 34990000, originalPrice: 36990000, stock: 18, image: "https://images.unsplash.com/photo-1592750475338-74b7b21085ab?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 3. Samsung Galaxy S24 Ultra
-    // ---------------------------------------------------------
-    {
-        id: 3,
-        name: "Samsung Galaxy S24 Ultra",
-        brand: "Samsung",
-        category: "phone",
-        categoryName: "Điện thoại",
-        image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&auto=format&fit=crop&q=80",
-        description: "Điện thoại quyền năng Galaxy AI, khung viền Titan chuẩn quân đội, bút S-Pen đa năng và camera zoom 100x siêu sắc nét.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 4.9,
-        reviews: 180,
-        colors: [
-            { name: "Xám Titan", hex: "#6b7280", image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&auto=format&fit=crop&q=80" },
-            { name: "Đen Titan", hex: "#1f2937", image: "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop&q=80" },
-            { name: "Vàng Titan", hex: "#eab308", image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["256GB", "512GB"],
-        variants: [
-            { sku: "S24U-GRY-256", color: "Xám Titan", storage: "256GB", price: 28990000, originalPrice: 33990000, stock: 30, image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&auto=format&fit=crop&q=80" },
-            { sku: "S24U-GRY-512", color: "Xám Titan", storage: "512GB", price: 33490000, originalPrice: 37990000, stock: 14, image: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?w=600&auto=format&fit=crop&q=80" },
-            { sku: "S24U-BLK-256", color: "Đen Titan", storage: "256GB", price: 28990000, originalPrice: 33990000, stock: 22, image: "https://images.unsplash.com/photo-1580910051074-3eb694886505?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 4. MacBook Pro 14 M3
-    // ---------------------------------------------------------
-    {
-        id: 4,
-        name: "MacBook Pro 14 M3",
-        brand: "Apple",
-        category: "laptop",
-        categoryName: "Laptop",
-        image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop&q=80",
-        description: "MacBook Pro 14 inch trang bị vi xử lý Apple M3 Pro, màn hình Liquid Retina XDR 120Hz siêu nét, thời lượng pin lên đến 18 giờ làm việc liên tục.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 5.0,
-        reviews: 96,
-        colors: [
-            { name: "Xám Không Gian", hex: "#4b5563", image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop&q=80" },
-            { name: "Bạc Silver", hex: "#e2e8f0", image: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["18GB / 512GB", "36GB / 1TB"],
-        variants: [
-            { sku: "MBP14-GRY-512", color: "Xám Không Gian", storage: "18GB / 512GB", price: 46990000, originalPrice: 49990000, stock: 15, image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop&q=80" },
-            { sku: "MBP14-GRY-1TB", color: "Xám Không Gian", storage: "36GB / 1TB", price: 58990000, originalPrice: 62990000, stock: 8, image: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?w=600&auto=format&fit=crop&q=80" },
-            { sku: "MBP14-SLV-512", color: "Bạc Silver", storage: "18GB / 512GB", price: 46990000, originalPrice: 49990000, stock: 10, image: "https://images.unsplash.com/photo-1611186871348-b1ce696e52c9?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 5. Laptop Gaming ASUS ROG Strix G16
-    // ---------------------------------------------------------
-    {
-        id: 5,
-        name: "Laptop ASUS ROG Strix G16",
-        brand: "ASUS",
-        category: "laptop",
-        categoryName: "Laptop",
-        image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=600&auto=format&fit=crop&q=80",
-        description: "Chiến hạm gaming với Intel Core i9 thế hệ 14, card đồ họa NVIDIA RTX 4070, màn hình 2.5K 240Hz chuẩn màu 100% DCI-P3 cùng tản nhiệt 3 quạt siêu mát.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 4.9,
-        reviews: 82,
-        colors: [
-            { name: "Eclipse Gray", hex: "#374151", image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=600&auto=format&fit=crop&q=80" },
-            { name: "Volt Green", hex: "#15803d", image: "https://images.unsplash.com/photo-1541807084-5c52b6b3adef?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["16GB / 512GB SSD", "32GB / 1TB SSD"],
-        variants: [
-            { sku: "ROG-G16-16G", color: "Eclipse Gray", storage: "16GB / 512GB SSD", price: 39990000, originalPrice: 44990000, stock: 16, image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=600&auto=format&fit=crop&q=80" },
-            { sku: "ROG-G16-32G", color: "Eclipse Gray", storage: "32GB / 1TB SSD", price: 47990000, originalPrice: 52990000, stock: 10, image: "https://images.unsplash.com/photo-1603302576837-37561b2e2302?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 6. Laptop Dell XPS 15 9530
-    // ---------------------------------------------------------
-    {
-        id: 6,
-        name: "Laptop Dell XPS 15 9530",
-        brand: "Dell",
-        category: "laptop",
-        categoryName: "Laptop",
-        image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=600&auto=format&fit=crop&q=80",
-        description: "Kiệt tác thiết kế từ nhôm nguyên khối và sợi carbon cao cấp, màn hình OLED viền InfinityEdge siêu mỏng, hiệu năng đồ họa mạnh mẽ cho creator chuyên nghiệp.",
-        status: "active",
-        isFeatured: true,
-        isNew: false,
-        isPromo: true,
-        rating: 4.8,
-        reviews: 64,
-        colors: [
-            { name: "Bạc Bạch Kim", hex: "#cbd5e1", image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["i7 / 16GB / 512GB", "i9 / 32GB / 1TB"],
-        variants: [
-            { sku: "XPS15-I7-512", color: "Bạc Bạch Kim", storage: "i7 / 16GB / 512GB", price: 48990000, originalPrice: 53990000, stock: 12, image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=600&auto=format&fit=crop&q=80" },
-            { sku: "XPS15-I9-1TB", color: "Bạc Bạch Kim", storage: "i9 / 32GB / 1TB", price: 62990000, originalPrice: 67990000, stock: 6, image: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 7. iPad Pro 11 inch M4
-    // ---------------------------------------------------------
-    {
-        id: 7,
-        name: "iPad Pro 11 inch M4",
-        brand: "Apple",
-        category: "tablet",
-        categoryName: "Máy tính bảng",
-        image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=600&auto=format&fit=crop&q=80",
-        description: "iPad mỏng nhất từng được Apple chế tạo, trang bị chip Apple M4 siêu tốc độ và màn hình Ultra Retina XDR Tandem OLED đỉnh cao.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 5.0,
-        reviews: 110,
-        colors: [
-            { name: "Bạc Silver", hex: "#e2e8f0", image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=600&auto=format&fit=crop&q=80" },
-            { name: "Đen Không Gian", hex: "#1f2937", image: "https://images.unsplash.com/photo-1561154464-82e9adf32764?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["256GB", "512GB"],
-        variants: [
-            { sku: "IPAD-M4-SLV-256", color: "Bạc Silver", storage: "256GB", price: 27490000, originalPrice: 28990000, stock: 24, image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=600&auto=format&fit=crop&q=80" },
-            { sku: "IPAD-M4-SLV-512", color: "Bạc Silver", storage: "512GB", price: 32490000, originalPrice: 34990000, stock: 15, image: "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?w=600&auto=format&fit=crop&q=80" },
-            { sku: "IPAD-M4-BLK-256", color: "Đen Không Gian", storage: "256GB", price: 27490000, originalPrice: 28990000, stock: 18, image: "https://images.unsplash.com/photo-1561154464-82e9adf32764?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 8. Tai nghe Apple AirPods Pro 2 USB-C
-    // ---------------------------------------------------------
-    {
-        id: 8,
-        name: "Tai nghe Apple AirPods Pro 2 USB-C",
-        brand: "Apple",
-        category: "accessory",
-        categoryName: "Phụ kiện",
-        image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=600&auto=format&fit=crop&q=80",
-        description: "Khả năng chống ồn chủ động gấp 2 lần, chế độ Xuyên âm thông minh, âm thanh không gian cá nhân hóa và cổng sạc USB-C hiện đại.",
-        status: "active",
-        isFeatured: true,
-        isNew: true,
-        isPromo: true,
-        rating: 4.9,
-        reviews: 215,
-        colors: [
-            { name: "Trắng", hex: "#ffffff", image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["Tiêu chuẩn"],
-        variants: [
-            { sku: "APP2-USBC", color: "Trắng", storage: "Tiêu chuẩn", price: 5490000, originalPrice: 6190000, stock: 50, image: "https://images.unsplash.com/photo-1600294037681-c80b4cb5b434?w=600&auto=format&fit=crop&q=80" }
-        ]
-    },
-
-    // ---------------------------------------------------------
-    // 9. Chuột Không Dây Logitech MX Master 3S
-    // ---------------------------------------------------------
-    {
-        id: 9,
-        name: "Chuột Không Dây Logitech MX Master 3S",
-        brand: "Logitech",
-        category: "accessory",
-        categoryName: "Phụ kiện",
-        image: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=600&auto=format&fit=crop&q=80",
-        description: "Chuột không dây cao cấp công thái học với con lăn từ tính MagSpeed siêu êm, cảm biến 8000 DPI lướt mượt trên mọi bề mặt kể cả kính.",
-        status: "active",
-        isFeatured: true,
-        isNew: false,
-        isPromo: true,
-        rating: 4.9,
-        reviews: 310,
-        colors: [
-            { name: "Đen Graphite", hex: "#1f2937", image: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=600&auto=format&fit=crop&q=80" },
-            { name: "Xám Pale Gray", hex: "#e2e8f0", image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&auto=format&fit=crop&q=80" }
-        ],
-        storages: ["Không dây Bluetooth / Bolt"],
-        variants: [
-            { sku: "MXM3S-BLK", color: "Đen Graphite", storage: "Không dây Bluetooth / Bolt", price: 2090000, originalPrice: 2490000, stock: 45, image: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?w=600&auto=format&fit=crop&q=80" },
-            { sku: "MXM3S-GRY", color: "Xám Pale Gray", storage: "Không dây Bluetooth / Bolt", price: 2190000, originalPrice: 2590000, stock: 25, image: "https://images.unsplash.com/photo-1587829741301-dc798b83add3?w=600&auto=format&fit=crop&q=80" }
-        ]
-    }
-];
-
-// =============================================================
-// QUẢN LÝ DỮ LIỆU SẢN PHẨM & MIGRATION TỰ ĐỘNG VỚI LOCALSTORAGE
-// =============================================================
-const PRODUCTS_STORAGE_KEY = 'techstore_products_v2'; // Sử dụng key mới để đảm bảo dữ liệu biến thể đồng bộ chuẩn xác
-
-// Lấy danh sách sản phẩm từ LocalStorage (hoặc nạp mặc định nếu lần đầu)
+// Dữ liệu được PHP nhúng sẵn vào window.PRODUCTS từ 3 bảng sản phẩm trong MySQL.
 function getStoredProducts() {
-    const data = localStorage.getItem(PRODUCTS_STORAGE_KEY);
-    if (data) {
-        try {
-            const parsed = JSON.parse(data);
-            // Kiểm tra xem sản phẩm có cấu trúc variants hay chưa
-            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].variants) {
-                return parsed;
-            }
-        } catch (e) {
-            console.error('Lỗi đọc dữ liệu sản phẩm từ LocalStorage:', e);
-        }
-    }
-    // Nếu chưa có hoặc là dữ liệu cũ, khởi tạo từ danh sách mẫu ban đầu
-    localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(DEFAULT_PRODUCTS));
-    return DEFAULT_PRODUCTS;
+    return Array.isArray(window.PRODUCTS) ? window.PRODUCTS : [];
 }
 
-// Lưu danh sách sản phẩm vào LocalStorage
+// Mỗi lần Admin thêm/sửa/xóa sản phẩm hoặc biến thể -> đồng bộ toàn bộ danh sách về MySQL.
 function saveStoredProducts(list) {
     PRODUCTS = list;
-    localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(list));
+    window.PRODUCTS = list;
+    syncProductsToServer(list);
+}
+
+async function syncProductsToServer(list) {
+    try {
+        const token = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const response = await fetch('index.php?action=products-sync', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRF-Token': token
+            },
+            body: JSON.stringify({ products: list })
+        });
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || 'Không thể lưu sản phẩm vào MySQL!');
+        }
+    } catch (error) {
+        console.error(error);
+        showToast(error.message || 'Lỗi khi lưu sản phẩm!', 'error');
+    }
 }
 
 // Biến toàn cục chứa danh sách sản phẩm của ứng dụng
@@ -591,7 +266,13 @@ function filterCategory(categoryKey) {
     const filterContainer = document.getElementById('filteredProductsContainer');
     const filterTitle = document.getElementById('filteredCategoryTitle');
 
-    if (!filterSection || !filterContainer) return;
+    if (!filterSection || !filterContainer) {
+        // Các trang khác (thanh toán, admin...) chưa có khu vực lọc: điều hướng sang trang chủ.
+        window.location.href = categoryKey === 'all'
+            ? 'index.php'
+            : 'index.php?category=' + encodeURIComponent(categoryKey);
+        return;
+    }
 
     let filtered = [];
     let titleText = "Tất cả sản phẩm";
@@ -647,6 +328,11 @@ function handleSearch(event) {
     const filterSection = document.getElementById('categoryFilterSection');
     const filterContainer = document.getElementById('filteredProductsContainer');
     const filterTitle = document.getElementById('filteredCategoryTitle');
+
+    if (!filterSection || !filterContainer || !filterTitle) {
+        window.location.href = 'index.php?q=' + encodeURIComponent(searchInput.value.trim());
+        return;
+    }
 
     if (filterSection && filterContainer && filterTitle) {
         filterSection.style.display = 'block';
@@ -905,6 +591,11 @@ function getCartStorageKey() {
 
 // Lấy danh sách giỏ hàng
 function getCart() {
+    // Trang thanh toán nhận giỏ hàng thật từ PHP session (đã thay cho localStorage).
+    if (Array.isArray(window.HHT_PHP_CART)) {
+        return window.HHT_PHP_CART;
+    }
+
     const key = getCartStorageKey();
     const data = localStorage.getItem(key);
     return data ? JSON.parse(data) : [];
@@ -1928,6 +1619,72 @@ function deleteVariant(index) {
 }
 
 // =============================================================
+// CHỌN NHIỀU MÀU TÙY THÍCH (dùng cho modal Thêm & Sửa)
+// =============================================================
+function getColorRows(prefix) {
+    const list = document.getElementById(prefix + 'ColorList');
+    return (list && Array.isArray(list._colors)) ? list._colors.slice() : [];
+}
+
+function renderColorList(prefix, colors) {
+    const list = document.getElementById(prefix + 'ColorList');
+    if (!list) return;
+
+    const esc = (value) => String(value).replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[ch]));
+
+    const clean = (colors || [])
+        .filter(c => c && String(c.name || '').trim())
+        .map(c => ({
+            name: String(c.name).trim(),
+            hex: /^#[0-9a-fA-F]{6}$/.test(c.hex || '') ? c.hex : '#64748b'
+        }));
+
+    list._colors = clean;
+    list.innerHTML = clean.map((c, i) => `
+        <span class="badge bg-light text-dark border p-2" role="button"
+              title="Bấm để xóa màu ${esc(c.name)}"
+              onclick="removeColorRow('${prefix}', ${i})"
+              style="cursor: pointer;">
+            <span class="d-inline-block rounded-circle border me-2"
+                  style="width: 14px; height: 14px; background: ${esc(c.hex)};"></span>
+            ${esc(c.name)} <small class="text-muted">${esc(c.hex)}</small>
+            <i class="fa-solid fa-xmark ms-1 text-danger"></i>
+        </span>`).join('');
+}
+
+function addColorRow(prefix) {
+    const nameInput = document.getElementById(prefix + 'ColorName');
+    const hexInput = document.getElementById(prefix + 'ColorHex');
+    if (!nameInput || !hexInput) return;
+
+    const name = nameInput.value.trim();
+    if (!name) {
+        alert('Vui lòng nhập tên màu!');
+        nameInput.focus();
+        return;
+    }
+
+    const colors = getColorRows(prefix);
+    if (colors.some(c => c.name.toLowerCase() === name.toLowerCase())) {
+        alert('Màu "' + name + '" đã có trong danh sách!');
+        return;
+    }
+
+    colors.push({ name: name, hex: hexInput.value || '#64748b' });
+    renderColorList(prefix, colors);
+    nameInput.value = '';
+    nameInput.focus();
+}
+
+function removeColorRow(prefix, index) {
+    const colors = getColorRows(prefix);
+    colors.splice(index, 1);
+    renderColorList(prefix, colors);
+}
+
+// =============================================================
 // PHẦN 11: CHỈNH SỬA THÔNG TIN CHUNG SẢN PHẨM TRONG ADMIN (MODAL 8 TRƯỜNG)
 // =============================================================
 function openEditProductModal(productId) {
@@ -1959,6 +1716,9 @@ function openEditProductModal(productId) {
     nameInput.value = product.name;
     if (categorySelect) categorySelect.value = product.category || 'phone';
     if (brandInput) brandInput.value = product.brand || 'Apple';
+    renderColorList('edit', product.colors && product.colors.length
+        ? product.colors
+        : [{ name: product.color || 'Đen', hex: '#64748b' }]);
     if (priceInput) priceInput.value = getProductMinPrice(product);
     if (promoPriceInput) promoPriceInput.value = '';
     if (stockInput) stockInput.value = getProductTotalStock(product);
@@ -2016,12 +1776,17 @@ function saveProductChanges() {
     const newName = nameInput.value.trim();
     const newCategory = categorySelect.value;
     const newBrand = brandInput ? brandInput.value.trim() : 'Apple';
+    const newColors = getColorRows('edit');
     const newStatus = statusSelect.value;
     const newImage = imageInput.value.trim();
     const newDesc = descInput.value.trim();
 
     if (!newName) {
         showError('Tên sản phẩm không được để trống!');
+        return;
+    }
+    if (!newColors.length) {
+        showError('Vui lòng thêm ít nhất một màu!');
         return;
     }
 
@@ -2039,9 +1804,26 @@ function saveProductChanges() {
     product.category = newCategory;
     product.categoryName = categoryMap[newCategory] || 'Công nghệ';
     product.brand = newBrand;
+    product.color = newColors[0].name;
     product.status = newStatus;
     if (newImage) product.image = newImage;
     product.description = newDesc;
+
+    // Lưu toàn bộ màu đã chọn vào product.colors để PHP ghi vào cột colors.
+    product.colors = newColors.map(c => ({
+        name: c.name,
+        hex: c.hex,
+        image: product.image
+    }));
+
+    // Đồng bộ màu xuống các biến thể để giao diện hiển thị ngay.
+    if (Array.isArray(product.variants) && product.variants.length > 0) {
+        product.variants.forEach((variant, index) => {
+            const color = newColors[index % newColors.length];
+            variant.color = color.name;
+            variant.image = product.image;
+        });
+    }
 
     saveStoredProducts(PRODUCTS);
 
@@ -2088,7 +1870,6 @@ function handleAddProductWithVariants(event) {
     const categorySelect = document.getElementById('addProductCategory');
     const brandInput = document.getElementById('addProductBrand');
     const imageInput = document.getElementById('addProductImage');
-    const colorsInput = document.getElementById('addProductColors');
     const storagesInput = document.getElementById('addProductStorages');
     const basePriceInput = document.getElementById('addProductBasePrice');
     const baseStockInput = document.getElementById('addProductBaseStock');
@@ -2100,7 +1881,7 @@ function handleAddProductWithVariants(event) {
     const category = categorySelect ? categorySelect.value : 'phone';
     const brand = brandInput ? brandInput.value.trim() : 'Apple';
     const image = imageInput ? (imageInput.value.trim() || 'https://images.unsplash.com/photo-1695048133142-1a20484d2569?w=600&auto=format&fit=crop&q=80') : '';
-    const rawColors = colorsInput ? colorsInput.value.trim() : 'Đen, Xanh dương, Hồng, Vàng';
+    const chosenColors = getColorRows('add');
     const rawStorages = storagesInput ? storagesInput.value.trim() : '128GB, 256GB, 512GB';
     const basePrice = parseFloat(basePriceInput.value);
     const baseStock = parseInt(baseStockInput.value, 10);
@@ -2111,21 +1892,28 @@ function handleAddProductWithVariants(event) {
         nameInput.focus();
         return;
     }
+    if (!chosenColors.length) {
+        alert('Vui lòng thêm ít nhất một màu!');
+        return;
+    }
     if (isNaN(basePrice) || basePrice <= 0) {
         alert('Giá bán cơ bản phải lớn hơn 0!');
         basePriceInput.focus();
         return;
     }
 
-    // Tách danh sách màu sắc và dung lượng từ chuỗi nhập vào
-    const colorNames = rawColors.split(',').map(c => c.trim()).filter(c => c.length > 0);
+    // Màu được chọn từ form (nhiều màu tùy thích) + dung lượng nhập vào.
+    const colorNames = chosenColors.map(c => c.name);
     const storageNames = rawStorages.split(',').map(s => s.trim()).filter(s => s.length > 0);
 
-    const colors = colorNames.map(c => ({
-        name: c,
-        hex: '#3b82f6',
+    const colors = chosenColors.map(c => ({
+        name: c.name,
+        hex: c.hex,
         image: image
     }));
+
+    // Màu đầu tiên là màu đại diện, lưu vào cột color của MySQL.
+    const representativeColor = chosenColors[0].name;
 
     // Tự động sinh mã SKU và danh sách biến thể theo tổ hợp Màu x Dung lượng
     const pCode = name.replace(/[^a-zA-Z0-9]/g, '').substring(0, 4).toUpperCase();
@@ -2163,6 +1951,7 @@ function handleAddProductWithVariants(event) {
         name: name,
         brand: brand,
         category: category,
+        color: representativeColor,
         categoryName: categoryMap[category] || 'Công nghệ',
         image: image,
         description: desc || `Sản phẩm ${name} chính hãng chất lượng cao.`,
@@ -2179,6 +1968,7 @@ function handleAddProductWithVariants(event) {
 
     PRODUCTS.unshift(newProduct);
     saveStoredProducts(PRODUCTS);
+    renderColorList('add', []);
 
     // Đóng Modal Thêm sản phẩm
     const modalEl = document.getElementById('addProductModal');
@@ -2220,5 +2010,16 @@ document.addEventListener('DOMContentLoaded', () => {
         searchForm.addEventListener('submit', handleSearch);
     }
 
-    // 7. Form đăng nhập / đăng ký được xử lý server-side (AuthController + MySQL)
+    // 7. Cảnh báo (console) nếu MySQL chưa có sản phẩm
+    if (window.PRODUCTS_ERROR) {
+        console.warn(window.PRODUCTS_ERROR);
+    }
+
+    // 8. Mỗi lần mở modal Thêm sản phẩm thì bắt đầu với danh sách màu trống
+    const addModalEl = document.getElementById('addProductModal');
+    if (addModalEl) {
+        addModalEl.addEventListener('show.bs.modal', () => renderColorList('add', []));
+    }
+
+    // 9. Form đăng nhập / đăng ký được xử lý server-side (AuthController + MySQL)
 });

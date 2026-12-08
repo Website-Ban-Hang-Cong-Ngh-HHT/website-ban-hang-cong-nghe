@@ -1,6 +1,6 @@
 <?php
 // ==========================================================================
-// TECH STORE - TRANG THEO DÕI GIAO HÀNG DÀNH CHO KHÁCH HÀNG (views/order_tracking.php)
+// HHT - TRANG THEO DÕI GIAO HÀNG DÀNH CHO KHÁCH HÀNG (views/order_tracking.php)
 // ==========================================================================
 // Dành cho sinh viên mới học Front-End: HTML, CSS, JavaScript cơ bản
 // Lưu ý: Kiểm tra đăng nhập và các lệnh HTTP Header (header(), Cache-Control)
@@ -154,7 +154,7 @@ if (!is_logged_in()) {
                             <h5 class="fw-bold mb-1 text-success">Giao hàng thành công!</h5>
                             <p class="mb-0 small text-dark">
                                 Đơn hàng đã được shipper giao tận tay quý khách vào lúc <strong id="detailSuccessActualTime" class="text-success">---</strong>.
-                                Cảm ơn quý khách đã tin tưởng mua sắm tại TECH STORE!
+                                Cảm ơn quý khách đã tin tưởng mua sắm tại HHT!
                             </p>
                         </div>
                     </div>
@@ -403,7 +403,7 @@ if (!is_logged_in()) {
 </div>
 
 <!-- ========================================================= -->
-<!-- PHẦN 5: CSS GIAO DIỆN THEO PHONG CÁCH SHOPEE / TECH STORE -->
+<!-- PHẦN 5: CSS GIAO DIỆN THEO PHONG CÁCH SHOPEE / HHT -->
 <!-- ========================================================= -->
 <style>
 /* CSS Giao diện Theo Dõi Giao Hàng */

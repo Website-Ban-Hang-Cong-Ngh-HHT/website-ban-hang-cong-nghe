@@ -1,84 +1,96 @@
 <?php
 
+/**
+ * Đặt hàng bằng PHP:
+ * - Đọc giỏ hàng từ PHP session.
+ * - Kiểm tra lại giá và tồn kho trong MySQL.
+ * - Lưu đơn hàng + trừ tồn kho trong cùng transaction.
+ */
 class OrderController
 {
     public function placeOrder(): void
     {
         header('Content-Type: application/json; charset=UTF-8');
+
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            http_response_code(405);
-            echo json_encode(['message' => 'Phương thức không được hỗ trợ.']);
+            $this->send(['success' => false, 'message' => 'Phương thức không được hỗ trợ.'], 405);
             return;
         }
-
-        $payload = json_decode(file_get_contents('php://input'), true);
 
         if (!is_logged_in()) {
-            http_response_code(401);
-            echo json_encode(['message' => 'Vui lòng đăng nhập để đặt hàng.']);
+            $this->send(['success' => false, 'message' => 'Vui lòng đăng nhập để đặt hàng.'], 401);
             return;
         }
 
-        $token = $payload['_csrf'] ?? '';
-        if (!is_string($token) || empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
-            http_response_code(419);
-            echo json_encode(['message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.']);
+        $payload = json_decode((string) file_get_contents('php://input'), true);
+        $payload = is_array($payload) ? $payload : [];
+
+        $token = (string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ($payload['_csrf'] ?? ''));
+        if (empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
+            $this->send(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.'], 419);
             return;
         }
 
-        $items = $payload['items'] ?? null;
         $customer = $payload['customer'] ?? [];
-        $method = $payload['fulfillmentMethod'] ?? '';
         $requiredCustomerFields = ['fullName', 'phone', 'fullAddress'];
         $validCustomer = is_array($customer);
+
         foreach ($requiredCustomerFields as $field) {
-            $validCustomer = $validCustomer && !empty($customer[$field]);
+            $validCustomer = $validCustomer && trim((string) ($customer[$field] ?? '')) !== '';
         }
-        if (!is_array($items) || !$items || !$validCustomer || !in_array($method, ['delivery', 'pickup'], true)) {
-            http_response_code(422);
-            echo json_encode(['message' => 'Thông tin đơn hàng không hợp lệ.']);
+
+        if (!$validCustomer) {
+            $this->send(['success' => false, 'message' => 'Vui lòng nhập đầy đủ họ tên, số điện thoại và địa chỉ nhận hàng.'], 422);
             return;
         }
 
-        $total = 0;
-        foreach ($items as $item) {
-            $qty = filter_var($item['quantity'] ?? null, FILTER_VALIDATE_INT);
-            $stock = filter_var($item['maxStock'] ?? null, FILTER_VALIDATE_INT);
-            $price = filter_var($item['price'] ?? null, FILTER_VALIDATE_INT);
-            if ($qty === false || $stock === false || $price === false || $qty < 1 || $stock < 0 || $qty > $stock) {
-                http_response_code(422);
-                echo json_encode(['message' => 'Số lượng sản phẩm vượt quá tồn kho. Vui lòng cập nhật giỏ hàng.']);
-                return;
-            }
-            $total += $price * $qty;
+        $cart = new CartModel();
+        if ($cart->count() <= 0) {
+            $this->send(['success' => false, 'message' => 'Giỏ hàng của bạn đang trống.'], 422);
+            return;
+        }
+
+        $user = current_user();
+        $customer['id']    = (int) ($user['id'] ?? 0);
+        $customer['email'] = trim((string) ($customer['email'] ?? ($user['email'] ?? '')));
+        $customer['note']  = trim((string) ($customer['note'] ?? ''));
+
+        $fulfillmentMethod = (string) ($payload['fulfillmentMethod'] ?? 'delivery');
+        if (!in_array($fulfillmentMethod, ['delivery', 'pickup'], true)) {
+            $fulfillmentMethod = 'delivery';
         }
 
         try {
-            $pdo = new PDO(
-                sprintf('mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4', DB_HOST, DB_PORT, DB_NAME),
-                DB_USERNAME,
-                DB_PASSWORD,
-                DB_OPTIONS
-            );
-            $orderId = 'DH' . strtoupper(bin2hex(random_bytes(4)));
-            $statement = $pdo->prepare('INSERT INTO orders (order_code, customer_name, phone, email, address, note, fulfillment_method, payment_method, total, items, status, created_at) VALUES (:code, :customer, :phone, :email, :address, :note, :method, :payment, :total, :items, :status, NOW())');
-            $statement->execute([
-                ':code' => $orderId,
-                ':customer' => trim((string) ($customer['fullName'] ?? '')),
-                ':phone' => trim((string) ($customer['phone'] ?? '')),
-                ':email' => trim((string) ($customer['email'] ?? '')),
-                ':address' => trim((string) ($customer['fullAddress'] ?? '')),
-                ':note' => trim((string) ($customer['note'] ?? '')),
-                ':method' => $method,
-                ':payment' => 'COD',
-                ':total' => $total,
-                ':items' => json_encode($items, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR),
-                ':status' => 'pending',
+            $order = (new OrderModel())->createFromCart($customer, $cart->items(), [
+                'fulfillmentMethod' => $fulfillmentMethod,
+                'paymentMethod'     => (string) ($payload['paymentMethod'] ?? 'COD'),
+                'shippingMethod'    => (string) ($payload['shippingMethod'] ?? 'standard'),
+                'shippingFee'       => (int) ($payload['shippingFee'] ?? 0),
+                'discount'          => (int) ($payload['discount'] ?? 0),
+                'voucher'           => (string) ($payload['voucher'] ?? ''),
             ]);
-            echo json_encode(['success' => true, 'orderId' => $orderId, 'total' => $total]);
+
+            // Đơn hàng đã lưu thành công -> xóa giỏ hàng trong session.
+            $cart->clear();
+
+            $this->send([
+                'success' => true,
+                'message' => 'Đặt hàng thành công.',
+                'order'   => $order,
+            ]);
+        } catch (RuntimeException $exception) {
+            $this->send(['success' => false, 'message' => $exception->getMessage()], 422);
         } catch (Throwable $exception) {
-            http_response_code(500);
-            echo json_encode(['message' => 'Không thể lưu đơn hàng. Vui lòng thử lại sau.']);
+            $this->send(['success' => false, 'message' => 'Không thể lưu đơn hàng. Vui lòng thử lại sau.'], 500);
         }
+    }
+
+    /**
+     * @param array<string, mixed> $data
+     */
+    private function send(array $data, int $status = 200): void
+    {
+        http_response_code($status);
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 }

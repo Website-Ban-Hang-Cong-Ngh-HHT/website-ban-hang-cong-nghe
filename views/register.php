@@ -30,7 +30,7 @@ $redirectParam = trim((string) ($_GET['redirect'] ?? $_POST['redirect'] ?? ''));
                 <i class="fa-solid fa-user-plus fa-3x text-primary"></i>
             </div>
             <h3 class="fw-bold mb-1">Tạo Tài Khoản Mới</h3>
-            <p class="text-light-50 small mb-0">Đăng ký thành viên TECH STORE để nhận ngay ưu đãi 10%</p>
+            <p class="text-light-50 small mb-0">Đăng ký thành viên HHT để nhận ngay ưu đãi 10%</p>
         </div>
 
         <!-- Thân thẻ Đăng ký -->
@@ -157,7 +157,7 @@ $redirectParam = trim((string) ($_GET['redirect'] ?? $_POST['redirect'] ?? ''));
                 <div class="form-check mb-4">
                     <input class="form-check-input" type="checkbox" id="registerAgree" name="agree" value="1" checked required>
                     <label class="form-check-label small text-muted" for="registerAgree">
-                        Tôi đồng ý với các <a href="javascript:void(0)" class="text-primary text-decoration-none">Điều khoản dịch vụ</a> và <a href="javascript:void(0)" class="text-primary text-decoration-none">Chính sách bảo mật</a> của TECH STORE.
+                        Tôi đồng ý với các <a href="javascript:void(0)" class="text-primary text-decoration-none">Điều khoản dịch vụ</a> và <a href="javascript:void(0)" class="text-primary text-decoration-none">Chính sách bảo mật</a> của HHT.
                     </label>
                 </div>
 

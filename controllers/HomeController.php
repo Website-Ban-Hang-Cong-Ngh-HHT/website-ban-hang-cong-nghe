@@ -6,11 +6,69 @@
  */
 class HomeController
 {
-    // 1. Trang chủ TECH STORE
+    // 1. Trang chủ HHT - sản phẩm được render trực tiếp bằng PHP từ MySQL
     public function index()
     {
-        $title = 'TECH STORE - Siêu Thị Đồ Công Nghệ Chính Hãng';
-        $view = 'home';
+        $productModel = new ProductModel();
+        $category     = trim((string) ($_GET['category'] ?? ''));
+        $keyword      = trim((string) ($_GET['q'] ?? ''));
+
+        try {
+            $products = $productModel->allForApi();
+        } catch (Throwable $e) {
+            $products = [];
+        }
+
+        $featuredProducts = array_values(array_filter($products, static fn (array $product): bool => !empty($product['isFeatured'])));
+        $newestProducts   = array_values(array_filter($products, static fn (array $product): bool => !empty($product['isNew'])));
+        $promoProducts    = array_values(array_filter($products, static fn (array $product): bool => !empty($product['isPromo'])));
+
+        $showFilter   = $category !== '' || $keyword !== '';
+        $filtered     = [];
+
+        if ($showFilter) {
+            try {
+                $filtered = $productModel->filterForApi($category, $keyword);
+            } catch (Throwable $e) {
+                $filtered = [];
+            }
+        }
+
+        $filterTitle  = $showFilter
+            ? $productModel->filterTitle($category, $keyword, count($filtered))
+            : 'Kết quả lọc sản phẩm';
+
+        $title = 'HHT - Siêu Thị Đồ Công Nghệ Chính Hãng';
+        $view  = 'home';
+        require_once PATH_VIEW . 'main.php';
+    }
+
+    // 1.1. Trang chi tiết sản phẩm (fallback khi JavaScript bị tắt)
+    public function product()
+    {
+        $id           = (int) ($_GET['id'] ?? 0);
+        $productModel = new ProductModel();
+        $product      = $productModel->findForApi($id);
+
+        if (!$product) {
+            http_response_code(404);
+            flash_set('error', 'Sản phẩm bạn tìm không tồn tại.');
+            redirect('index.php');
+            exit;
+        }
+
+        $selection = $productModel->resolveSelection(
+            $product,
+            trim((string) ($_GET['color'] ?? '')),
+            trim((string) ($_GET['storage'] ?? ''))
+        );
+
+        $title            = $product['name'] . ' - HHT';
+        $view             = 'product_detail_page';
+        $selectedColor    = $selection['color'];
+        $selectedStorage  = $selection['storage'];
+        $selectedVariant  = $selection['variant'];
+
         require_once PATH_VIEW . 'main.php';
     }
 
@@ -49,7 +107,13 @@ class HomeController
             ];
         }, (new UserModel)->allCustomers());
 
-        $title = 'Trang Quản Trị Hệ Thống - TECH STORE';
+        // Sản phẩm lấy từ MySQL để render CRUD PHP thuần
+        $productModel  = new ProductModel();
+        $adminProducts = $productModel->allForApi();
+        $editProductId = (int) ($_GET['edit_id'] ?? 0);
+        $editProduct   = $editProductId > 0 ? $productModel->findForApi($editProductId) : null;
+
+        $title = 'Trang Quản Trị Hệ Thống - HHT';
         $view = 'admin';
         require_once PATH_VIEW . 'main.php';
     }
@@ -71,7 +135,10 @@ class HomeController
             header("Pragma: no-cache");
         }
 
-        $title = 'Thanh Toán - TECH STORE';
+        // Giỏ hàng thật lấy từ PHP session (nguồn dữ liệu chính sau khi chuyển từ localStorage sang PHP).
+        $checkoutCart = (new CartModel())->items();
+
+        $title = 'Thanh Toán - HHT';
         $view = 'checkout';
         require_once PATH_VIEW . 'main.php';
     }
@@ -113,7 +180,7 @@ class HomeController
             header("Pragma: no-cache");
         }
 
-        $title = 'Theo Dõi Giao Hàng - TECH STORE';
+        $title = 'Theo Dõi Giao Hàng - HHT';
         $view = 'order_tracking';
         require_once PATH_VIEW . 'main.php';
     }
