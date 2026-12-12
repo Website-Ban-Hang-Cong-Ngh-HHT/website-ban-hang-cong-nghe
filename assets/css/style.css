@@ -1980,6 +1980,116 @@ a:hover {
     border-color: #e2e8f0;
 }
 
+/* =========================================================
+   GIỎ HÀNG DẠNG BẢNG TRƯỢT BÊN PHẢI (CHIẾM 1/2 MÀN HÌNH)
+   ========================================================= */
+#cartModal .cart-dialog {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 50vw;
+    max-width: 50vw;
+    height: 100vh;
+    margin: 0;
+    transform: translateX(100%);
+    transition: transform 0.28s ease-out;
+}
+
+#cartModal.fade .cart-dialog {
+    transform: translateX(100%);
+}
+
+#cartModal.show .cart-dialog {
+    transform: translateX(0);
+}
+
+#cartModal .modal-content {
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+#cartModal .modal-body {
+    flex: 1 1 auto;
+    max-height: none !important;
+    overflow-y: auto;
+    padding: 1.25rem !important;
+    background-color: #f8fafc;
+}
+
+#cartModal .modal-footer {
+    flex-shrink: 0;
+    background-color: #ffffff;
+}
+
+/* Phóng to từng dòng sản phẩm trong giỏ */
+#cartItemsContainer .cart-line {
+    gap: 0.75rem;
+    padding: 1rem !important;
+    margin-bottom: 0.65rem;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb !important;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+#cartItemsContainer .cart-line:hover {
+    border-color: #bfdbfe !important;
+    box-shadow: 0 4px 14px rgba(13, 110, 253, 0.1);
+}
+
+#cartItemsContainer .cart-line > img {
+    width: 76px !important;
+    height: 76px !important;
+    padding: 0.25rem;
+    background-color: #ffffff;
+}
+
+#cartItemsContainer .cart-line h6 {
+    max-width: none !important;
+    font-size: 1.02rem;
+    font-weight: 700;
+}
+
+#cartItemsContainer .cart-line .badge {
+    font-size: 0.75rem !important;
+    padding: 0.4em 0.6em;
+}
+
+#cartItemsContainer .cart-line .text-danger.small {
+    font-size: 0.95rem !important;
+}
+
+#cartItemsContainer .cart-line .btn-sm {
+    padding: 0.35rem 0.65rem;
+    font-size: 0.9rem;
+    line-height: 1.2;
+}
+
+#cartItemsContainer > .form-check {
+    padding: 0.75rem 1rem 0.75rem 2.5rem;
+    margin-bottom: 0.75rem !important;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 0.75rem;
+}
+
+#cartModal .modal-footer .btn {
+    padding: 0.6rem 1rem;
+    font-size: 0.95rem;
+}
+
+/* Trên tablet/mobile: giỏ hàng chiếm toàn bộ chiều rộng */
+@media (max-width: 991.98px) {
+    #cartModal .cart-dialog {
+        width: 100vw;
+        max-width: 100vw;
+    }
+}
+
 
 
 

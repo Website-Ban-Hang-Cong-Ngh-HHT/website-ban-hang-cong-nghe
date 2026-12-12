@@ -16,7 +16,7 @@ if (empty($cartItems)): ?>
         $itemTotal   = $price * $quantity;
         $nameForJs   = json_encode((string) ($item['name'] ?? ''), JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
         ?>
-        <div class="d-flex align-items-center justify-content-between p-2 border-bottom"
+        <div class="cart-line d-flex align-items-center justify-content-between p-2 border-bottom"
              data-cart-item="<?= e($key) ?>"
              data-quantity="<?= $quantity ?>">
             <img src="<?= e($item['image'] ?? '') ?>"

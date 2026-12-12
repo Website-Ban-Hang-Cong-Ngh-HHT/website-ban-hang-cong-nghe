@@ -345,27 +345,27 @@ if ($authUser && !$isAdminUser) {
 
     <!-- Modal 2: Giỏ hàng & Phiên bản đã chọn -->
     <div class="modal fade" id="cartModal" tabindex="-1" aria-labelledby="cartModalLabel" aria-hidden="true">
-        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-0 shadow">
-                <div class="modal-header bg-primary text-white">
+        <div class="modal-dialog cart-dialog">
+            <div class="modal-content border-0 shadow-lg">
+                <div class="modal-header bg-primary text-white py-3 px-4">
                     <h5 class="modal-title fw-bold" id="cartModalLabel">
-                        <i class="fa-solid fa-cart-shopping me-2"></i> Giỏ Hàng Của Bạn (Chi Tiết Từng Phiên Bản)
+                        <i class="fa-solid fa-cart-shopping me-2"></i> Giỏ Hàng Của Bạn
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
                 </div>
-                <div class="modal-body p-3" id="cartItemsContainer" style="max-height: 450px; overflow-y: auto;">
+                <div class="modal-body p-3" id="cartItemsContainer">
                     <!-- Danh sách sản phẩm trong giỏ được JavaScript render vào đây -->
                 </div>
-                <div class="modal-footer d-flex justify-content-between align-items-center" id="cartActionFooter">
+                <div class="modal-footer d-flex justify-content-between align-items-center px-4 py-3" id="cartActionFooter">
                     <div>
                         <span class="small text-muted d-block">Tổng tiền thanh toán:</span>
-                        <span class="h4 fw-bold text-danger mb-0" id="cartTotalPrice">0 ₫</span>
+                        <span class="h3 fw-bold text-danger mb-0" id="cartTotalPrice">0 ₫</span>
                     </div>
                     <div class="d-flex gap-2">
-                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearCart()">
+                        <button type="button" class="btn btn-outline-danger" onclick="clearCart()">
                             <i class="fa-regular fa-trash-can me-1"></i> Xóa hết
                         </button>
-                        <button type="button" class="btn btn-primary btn-sm px-4 fw-bold shadow-sm" onclick="goToCheckout()" title="Tiến hành thanh toán">
+                        <button type="button" class="btn btn-primary px-4 fw-bold shadow-sm" onclick="goToCheckout()" title="Tiến hành thanh toán">
                             <i class="fa-solid fa-credit-card me-1"></i> Tiến hành mua hàng
                         </button>
                     </div>

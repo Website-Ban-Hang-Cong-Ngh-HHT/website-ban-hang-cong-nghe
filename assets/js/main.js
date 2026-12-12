@@ -784,7 +784,7 @@ function renderCartModal(cart) {
         const itemTotal = item.price * item.quantity;
         if (item.selected !== false) total += itemTotal;
         return `
-            <div class="d-flex align-items-center justify-content-between p-2 border-bottom">
+            <div class="cart-line d-flex align-items-center justify-content-between p-2 border-bottom">
                 <input class="form-check-input me-2" type="checkbox" aria-label="Chọn ${item.name}" ${item.selected !== false ? 'checked' : ''} onchange="toggleCartItem('${item.cartKey}', this.checked)">
                 <img src="${item.image}" alt="${item.name}" class="rounded me-3" style="width: 55px; height: 55px; object-fit: contain;" onerror="handleImageError(this, '${item.name.replace(/'/g, "\\'")}')">
                 <div class="flex-grow-1 me-2">
