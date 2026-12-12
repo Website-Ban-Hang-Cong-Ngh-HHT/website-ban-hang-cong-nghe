@@ -16,6 +16,14 @@ if (!is_logged_in()) {
         $checkoutCart ?? [],
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
     ) ?: '[]' ?>;
+
+    // Thông tin ngân hàng dùng để tạo mã QR VietQR ở phía JavaScript.
+    window.HHT_BANK = {
+        bankId: <?= json_encode(BANK_ID) ?>,
+        name: <?= json_encode(BANK_NAME) ?>,
+        accountNo: <?= json_encode(BANK_ACCOUNT_NO) ?>,
+        accountName: <?= json_encode(BANK_ACCOUNT_NAME) ?>
+    };
 </script>
 <!-- ================================================================= -->
 <!-- TRANG THANH TOÁN GIAO DIỆN SHOPEE (views/checkout.php)             -->
@@ -80,6 +88,33 @@ if (!is_logged_in()) {
 
                     <div class="col-6 text-muted">Tổng thanh toán:</div>
                     <div class="col-6 h5 fw-bold text-shopee text-end mb-0" id="thanhCongTongTien">0 ₫</div>
+                </div>
+            </div>
+
+            <!-- Khối mã QR thanh toán (chỉ hiện khi chọn Chuyển khoản ngân hàng) -->
+            <div id="khungQrThanhCong" class="card border-0 bg-light p-4 rounded-3 text-start mx-auto mb-4" style="max-width: 650px; display: none;">
+                <h6 class="fw-bold text-dark border-bottom pb-2 mb-3">
+                    <i class="fa-solid fa-qrcode text-primary me-2"></i> Thanh toán bằng mã QR
+                </h6>
+                <div class="row g-3 align-items-center">
+                    <div class="col-12 col-md-5 text-center">
+                        <div class="bg-white border rounded-3 p-2 d-inline-block shadow-sm">
+                            <img id="anhQrThanhCong" src="" alt="Mã QR thanh toán đơn hàng"
+                                 class="img-fluid" style="width: 220px; height: 220px; object-fit: contain;"
+                                 onerror="this.style.display='none'">
+                        </div>
+                        <div class="small text-muted mt-1"><i class="fa-solid fa-mobile-screen-button me-1"></i>Quét mã bằng app ngân hàng</div>
+                    </div>
+                    <div class="col-12 col-md-7 small">
+                        <div class="mb-1">Ngân hàng: <b class="text-dark"><?= e(BANK_NAME) ?></b></div>
+                        <div class="mb-1">Số tài khoản: <b class="text-primary font-monospace"><?= e(BANK_ACCOUNT_NO) ?></b></div>
+                        <div class="mb-1">Chủ tài khoản: <b class="text-dark"><?= e(BANK_ACCOUNT_NAME) ?></b></div>
+                        <div class="mb-1">Số tiền: <b class="text-danger" id="thanhCongQrSoTien">0 ₫</b></div>
+                        <div class="mb-2">Nội dung: <span class="badge bg-warning text-dark font-monospace" id="thanhCongQrNoiDung">...</span></div>
+                        <div class="text-muted fst-italic">
+                            Quét mã QR bằng ứng dụng ngân hàng để thanh toán. Đơn hàng sẽ được xác nhận sau khi hệ thống nhận được tiền.
+                        </div>
+                    </div>
                 </div>
             </div>
 
@@ -280,15 +315,30 @@ if (!is_logged_in()) {
 
                 <!-- Thông tin chi tiết khi chọn Chuyển khoản ngân hàng -->
                 <div id="khungThongTinNganHang" class="p-3 bg-light rounded-2 border" style="display: none;">
-                    <div class="fw-bold text-dark mb-2"><i class="fa-solid fa-qrcode text-primary me-2"></i>Thông tin chuyển khoản ngân hàng:</div>
-                    <div class="row g-2 small text-muted">
-                        <div class="col-12 col-md-4">Ngân hàng: <b class="text-dark">MB Bank (Quân Đội)</b></div>
-                        <div class="col-12 col-md-4">Số tài khoản: <b class="text-primary font-monospace fs-6">0988123456</b></div>
-                        <div class="col-12 col-md-4">Chủ tài khoản: <b class="text-dark">HHT VIETNAM</b></div>
-                        <div class="col-12">Nội dung chuyển khoản: <span class="badge bg-warning text-dark font-monospace">HHT [Số điện thoại của bạn]</span></div>
-                    </div>
-                    <div class="text-muted small mt-2 fst-italic">
-                        * Nhân viên sẽ liên hệ xác nhận ngay sau khi nhận được chuyển khoản.
+                    <div class="row g-3 align-items-center">
+                        <div class="col-12 col-md-4 text-center">
+                            <div class="bg-white border rounded-3 p-2 d-inline-block shadow-sm">
+                                <img id="anhQrThanhToan" src="" alt="Mã QR chuyển khoản ngân hàng"
+                                     class="img-fluid" style="width: 200px; height: 200px; object-fit: contain;"
+                                     onerror="this.style.display='none'">
+                            </div>
+                            <div class="small text-muted mt-1">
+                                <i class="fa-solid fa-qrcode me-1"></i>Quét mã bằng ứng dụng ngân hàng
+                            </div>
+                        </div>
+                        <div class="col-12 col-md-8">
+                            <div class="fw-bold text-dark mb-2"><i class="fa-solid fa-building-columns text-primary me-2"></i>Thông tin chuyển khoản ngân hàng:</div>
+                            <div class="row g-2 small text-muted">
+                                <div class="col-12 col-sm-6">Ngân hàng: <b class="text-dark"><?= e(BANK_NAME) ?></b></div>
+                                <div class="col-12 col-sm-6">Số tài khoản: <b class="text-primary font-monospace fs-6"><?= e(BANK_ACCOUNT_NO) ?></b></div>
+                                <div class="col-12 col-sm-6">Chủ tài khoản: <b class="text-dark"><?= e(BANK_ACCOUNT_NAME) ?></b></div>
+                                <div class="col-12 col-sm-6">Số tiền: <b class="text-danger" id="qrSoTienChuyenKhoan">0 ₫</b></div>
+                                <div class="col-12">Nội dung chuyển khoản: <span class="badge bg-warning text-dark font-monospace" id="qrNoiDungChuyenKhoan">HHT ...</span></div>
+                            </div>
+                            <div class="text-muted small mt-2 fst-italic">
+                                * Mã QR tự động cập nhật theo tổng tiền. Sau khi bấm <b>Đặt hàng</b>, hệ thống sẽ tạo mã đơn hàng và hiển thị mã QR thanh toán chính thức.
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -603,6 +653,46 @@ function dinhDangTien(soTien) {
     return new Intl.NumberFormat("vi-VN", { style: "currency", currency: "VND" }).format(soTien);
 }
 
+// Nội dung chuyển khoản tạm thời trước khi có mã đơn hàng (dùng số điện thoại người nhận)
+function taoNoiDungChuyenKhoanTam() {
+    var diaChi = layDiaChiDangChon();
+    var soDienThoai = (diaChi && diaChi.soDienThoai) ? String(diaChi.soDienThoai).replace(/\s+/g, "") : "";
+    return "HHT " + (soDienThoai || "THANHTOAN");
+}
+
+// Tạo URL ảnh QR chuyển khoản qua VietQR
+function taoUrlQrVietQr(soTien, noiDung) {
+    var bank = window.HHT_BANK || {};
+    if (!bank.accountNo) return "";
+
+    var url = "https://img.vietqr.io/image/"
+        + encodeURIComponent(bank.bankId || "MB") + "-"
+        + encodeURIComponent(bank.accountNo) + "-compact2.png";
+
+    var params = [];
+    if (soTien > 0) params.push("amount=" + encodeURIComponent(Math.round(soTien)));
+    if (noiDung) params.push("addInfo=" + encodeURIComponent(noiDung));
+    if (bank.accountName) params.push("accountName=" + encodeURIComponent(bank.accountName));
+
+    return params.length ? (url + "?" + params.join("&")) : url;
+}
+
+// Cập nhật khung QR ở phần chọn phương thức thanh toán
+function capNhatQrChuyenKhoan(soTien) {
+    var img = document.getElementById("anhQrThanhToan");
+    if (!img) return;
+
+    var noiDung = taoNoiDungChuyenKhoanTam();
+    img.style.display = "";
+    img.src = taoUrlQrVietQr(soTien || 0, noiDung);
+
+    var soTienEl = document.getElementById("qrSoTienChuyenKhoan");
+    if (soTienEl) soTienEl.innerText = dinhDangTien(soTien || 0);
+
+    var noiDungEl = document.getElementById("qrNoiDungChuyenKhoan");
+    if (noiDungEl) noiDungEl.innerText = noiDung;
+}
+
 // ===================================================================
 // 4. CÁC HÀM QUẢN LÝ ĐỊA CHỈ NHẬN HÀNG (MẢNG VÀ ĐỐI TƯỢNG)
 // ===================================================================
@@ -680,6 +770,11 @@ function hienThiDiaChiDangChon() {
     if (diaChiChiTietEl) {
         var diaChiDayDu = diaChi.diaChiChiTiet + ", " + diaChi.phuongXa + ", " + diaChi.quanHuyen + ", " + diaChi.tinhThanh;
         diaChiChiTietEl.innerText = diaChiDayDu;
+    }
+
+    // Cập nhật lại nội dung QR nếu đang chọn chuyển khoản (nội dung dùng số điện thoại)
+    if (phuongThucThanhToanHienTai === "BANK" && typeof tinhTongTien === "function") {
+        tinhTongTien();
     }
 }
 
@@ -1202,6 +1297,8 @@ function chonPhuongThucThanhToan(loai) {
         if (optCOD) optCOD.classList.remove("active");
         if (optBank) optBank.classList.add("active");
         if (khungNganHang) khungNganHang.style.display = "block";
+        // Tạo / cập nhật mã QR theo tổng tiền hiện tại
+        tinhTongTien();
     } else {
         if (optCOD) optCOD.classList.add("active");
         if (optBank) optBank.classList.remove("active");
@@ -1272,6 +1369,11 @@ function tinhTongTien() {
 
     // Hiển thị tổng thanh toán
     if (tongThanhToanEl) tongThanhToanEl.innerText = dinhDangTien(tongThanhToan);
+
+    // Nếu đang chọn chuyển khoản ngân hàng thì cập nhật mã QR theo tổng tiền mới
+    if (phuongThucThanhToanHienTai === "BANK") {
+        capNhatQrChuyenKhoan(tongThanhToan);
+    }
 
     return {
         tongTienHang: tongTienHang,
@@ -1345,7 +1447,7 @@ async function xuLyDatHang() {
         tomTatSanPham.push(cart[k].name + " x " + cart[k].quantity);
     }
 
-    var tenPhuongThuc = (phuongThucThanhToanHienTai === "BANK") ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
+    var tenPhuongThuc = (phuongThucThanhToanHienTai === "BANK") ? "Chuyển khoản ngân hàng (QR Code)" : "Thanh toán khi nhận hàng (COD)";
     var currentUser = (typeof getCurrentUser === "function") ? getCurrentUser() : null;
 
     // Tạo đối tượng đơn hàng mới với các trường vận chuyển cố định
@@ -1464,6 +1566,26 @@ async function xuLyDatHang() {
         thoiGianGiaoThanhCongEl.innerText = estimatedDeliveryDate + " (" + estimatedDeliveryTime + ")";
     }
     document.getElementById("thanhCongTongTien").innerText = dinhDangTien(ketQuaTien.tongThanhToan);
+
+    // Hiển thị mã QR thanh toán sau khi đặt hàng nếu chọn chuyển khoản ngân hàng
+    var khungQrThanhCong = document.getElementById("khungQrThanhCong");
+    if (phuongThucThanhToanHienTai === "BANK") {
+        if (khungQrThanhCong) khungQrThanhCong.style.display = "block";
+
+        var qrThanhCongImg = document.getElementById("anhQrThanhCong");
+        if (qrThanhCongImg) {
+            qrThanhCongImg.style.display = "";
+            qrThanhCongImg.src = taoUrlQrVietQr(ketQuaTien.tongThanhToan, maDonHang);
+        }
+
+        var qrTienEl = document.getElementById("thanhCongQrSoTien");
+        if (qrTienEl) qrTienEl.innerText = dinhDangTien(ketQuaTien.tongThanhToan);
+
+        var qrNoiDungEl = document.getElementById("thanhCongQrNoiDung");
+        if (qrNoiDungEl) qrNoiDungEl.innerText = maDonHang;
+    } else if (khungQrThanhCong) {
+        khungQrThanhCong.style.display = "none";
+    }
 
     if (khungThanhToanChinh) khungThanhToanChinh.style.display = "none";
     if (khungDatHangThanhCong) khungDatHangThanhCong.style.display = "block";

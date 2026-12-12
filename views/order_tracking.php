@@ -21,6 +21,16 @@ if (!is_logged_in()) {
 }
 ?>
 
+<script>
+    // Thông tin ngân hàng dùng để tạo mã QR VietQR cho đơn chuyển khoản.
+    window.HHT_BANK = {
+        bankId: <?= json_encode(BANK_ID) ?>,
+        name: <?= json_encode(BANK_NAME) ?>,
+        accountNo: <?= json_encode(BANK_ACCOUNT_NO) ?>,
+        accountName: <?= json_encode(BANK_ACCOUNT_NAME) ?>
+    };
+</script>
+
 <div class="tracking-page-wrapper py-4">
     <div class="container">
 
@@ -336,6 +346,28 @@ if (!is_logged_in()) {
                             </div>
                         </div>
                     </div>
+
+                    <!-- Khối mã QR thanh toán (chỉ hiện với đơn chuyển khoản ngân hàng) -->
+                    <div id="detailQrPaymentBox" class="p-4 border-top" style="display: none;">
+                        <div class="d-flex flex-column flex-md-row align-items-center gap-3">
+                            <div class="bg-white border rounded-3 p-2 shadow-sm">
+                                <img id="detailQrPaymentImg" src="" alt="Mã QR thanh toán đơn hàng"
+                                     style="width: 200px; height: 200px; object-fit: contain;"
+                                     onerror="this.style.display='none'">
+                            </div>
+                            <div class="small">
+                                <div class="fw-bold text-dark mb-2">
+                                    <i class="fa-solid fa-qrcode text-primary me-1"></i>Quét mã QR để thanh toán đơn hàng
+                                </div>
+                                <div class="text-muted mb-1">Ngân hàng: <b class="text-dark"><?= e(BANK_NAME) ?></b></div>
+                                <div class="text-muted mb-1">Số tài khoản: <b class="text-primary font-monospace"><?= e(BANK_ACCOUNT_NO) ?></b></div>
+                                <div class="text-muted mb-1">Chủ tài khoản: <b class="text-dark"><?= e(BANK_ACCOUNT_NAME) ?></b></div>
+                                <div class="text-muted mb-1">Số tiền: <b class="text-danger" id="detailQrAmount">0 ₫</b></div>
+                                <div class="text-muted mb-2">Nội dung: <span class="badge bg-warning text-dark font-monospace" id="detailQrContent">...</span></div>
+                                <div class="text-muted fst-italic">Vui lòng giữ nguyên nội dung chuyển khoản để hệ thống đối chiếu đơn hàng.</div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Footer thẻ: Nút Hủy đơn hàng hoặc thông báo -->
@@ -597,6 +629,23 @@ function luuLaiDonHangHeThong(danhSach) {
 // Định dạng tiền tệ VND
 function dinhDangTienVN(soTien) {
     return (Number(soTien) || 0).toLocaleString('vi-VN') + ' ₫';
+}
+
+// Tạo URL ảnh QR chuyển khoản qua VietQR
+function taoUrlQrVietQr(soTien, noiDung) {
+    var bank = window.HHT_BANK || {};
+    if (!bank.accountNo) return '';
+
+    var url = 'https://img.vietqr.io/image/'
+        + encodeURIComponent(bank.bankId || 'MB') + '-'
+        + encodeURIComponent(bank.accountNo) + '-compact2.png';
+
+    var params = [];
+    if (soTien > 0) params.push('amount=' + encodeURIComponent(Math.round(soTien)));
+    if (noiDung) params.push('addInfo=' + encodeURIComponent(noiDung));
+    if (bank.accountName) params.push('accountName=' + encodeURIComponent(bank.accountName));
+
+    return params.length ? (url + '?' + params.join('&')) : url;
 }
 
 // Tạo badge hiển thị trạng thái
@@ -981,6 +1030,33 @@ function hienThiChiTietDonHang(maDonHang) {
 
     document.getElementById('detailGrandTotalText').innerText = dinhDangTienVN(order.total || 0);
     document.getElementById('detailPaymentMethodText').innerText = order.paymentMethod || 'Thanh toán khi nhận hàng (COD)';
+
+    // 8b. Hiển thị mã QR thanh toán nếu đơn hàng chọn chuyển khoản ngân hàng
+    var qrPaymentBox = document.getElementById('detailQrPaymentBox');
+    var paymentMethodText = String(order.paymentMethod || '').toLowerCase();
+    var isBankTransfer = paymentMethodText.indexOf('chuyển khoản') !== -1
+        || paymentMethodText.indexOf('chuyen khoan') !== -1
+        || paymentMethodText.indexOf('bank') !== -1;
+
+    if (qrPaymentBox) {
+        if (isBankTransfer && order.status !== 'cancelled' && order.status !== 'completed') {
+            qrPaymentBox.style.display = 'block';
+
+            var qrPaymentImg = document.getElementById('detailQrPaymentImg');
+            if (qrPaymentImg) {
+                qrPaymentImg.style.display = '';
+                qrPaymentImg.src = taoUrlQrVietQr(order.total || 0, order.id || '');
+            }
+
+            var qrAmountEl = document.getElementById('detailQrAmount');
+            if (qrAmountEl) qrAmountEl.innerText = dinhDangTienVN(order.total || 0);
+
+            var qrContentEl = document.getElementById('detailQrContent');
+            if (qrContentEl) qrContentEl.innerText = order.id || '';
+        } else {
+            qrPaymentBox.style.display = 'none';
+        }
+    }
 
     // 9. Khu vực nút Hủy đơn hàng và thông báo điều kiện
     const actionBox = document.getElementById('detailActionButtonsBox');

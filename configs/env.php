@@ -37,3 +37,11 @@ define('DB_OPTIONS', [
     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
     PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
 ]);
+
+// Thông tin ngân hàng nhận thanh toán bằng mã QR (VietQR).
+// BANK_ID có thể dùng mã ngân hàng (MB, VCB...) hoặc BIN 6 số.
+// MB Bank có BIN là 970422.
+define('BANK_ID',           '970422');
+define('BANK_NAME',         'MB Bank (Quân Đội)');
+define('BANK_ACCOUNT_NO',   '0988123456');
+define('BANK_ACCOUNT_NAME', 'HHT VIETNAM');
