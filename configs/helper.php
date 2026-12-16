@@ -17,14 +17,23 @@ if (!function_exists('e')) {
     }
 }
 
+if (!function_exists('is_safe_redirect_url')) {
+    // Chỉ cho phép chuyển hướng nội bộ về index.php (chống Open Redirect & Header Injection)
+    function is_safe_redirect_url(string $url): bool
+    {
+        return $url !== '' && preg_match('/^index\.php(\?[^\r\n]*)?$/', $url) === 1;
+    }
+}
+
 if (!function_exists('redirect')) {
     function redirect(string $url): void
     {
+        $safeUrl = str_replace(["\r", "\n"], '', $url);
         if (!headers_sent()) {
-            header('Location: ' . $url);
+            header('Location: ' . $safeUrl);
             exit;
         }
-        echo '<script>window.location.href = ' . json_encode($url) . ';</script>';
+        echo '<script>window.location.href = ' . json_encode($safeUrl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ';</script>';
         exit;
     }
 }
@@ -132,12 +141,135 @@ if (!function_exists('verify_password')) {
 if (!function_exists('upload_file')) {
     function upload_file($folder, $file)
     {
-        $targetFile = $folder . '/' . time() . '-' . $file["name"];
+        if (!is_array($file) || ($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            throw new Exception('File tải lên không hợp lệ!');
+        }
 
-        if (move_uploaded_file($file["tmp_name"], PATH_ASSETS_UPLOADS . $targetFile)) {
+        $maxSize = 5 * 1024 * 1024; // 5MB
+        if (($file['size'] ?? 0) > $maxSize) {
+            throw new Exception('Dung lượng file vượt quá giới hạn 5MB!');
+        }
+
+        $safeFolder = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $folder);
+        if ($safeFolder === '') {
+            $safeFolder = 'general';
+        }
+
+        $originalName = basename((string) ($file['name'] ?? ''));
+        $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        $allowedExt = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+        if (!in_array($extension, $allowedExt, true)) {
+            throw new Exception('Chỉ cho phép tải lên ảnh định dạng JPG, PNG, GIF hoặc WEBP!');
+        }
+
+        $safeBase = preg_replace('/[^a-zA-Z0-9_-]/', '_', pathinfo($originalName, PATHINFO_FILENAME));
+        $targetDir = PATH_ASSETS_UPLOADS . $safeFolder . '/';
+        if (!is_dir($targetDir)) {
+            mkdir($targetDir, 0755, true);
+        }
+
+        $targetFile = $safeFolder . '/' . time() . '-' . ($safeBase ?: 'img') . '.' . $extension;
+
+        if (move_uploaded_file($file['tmp_name'], PATH_ASSETS_UPLOADS . $targetFile)) {
             return $targetFile;
         }
 
         throw new Exception('Upload file không thành công!');
+    }
+}
+
+if (!function_exists('kiem_tra_chuyen_trang_thai_don_hang')) {
+    /**
+     * Kiểm tra điều kiện chuyển trạng thái đơn hàng (PHP 1 cơ bản)
+     * Quy tắc:
+     * 1. Đi đúng thứ tự 1 chiều: pending -> confirmed -> processing -> shipping -> completed
+     * 2. Không nhảy cóc, không quay ngược
+     * 3. Chỉ được hủy (cancelled) khi đang ở pending (Chờ xác nhận) hoặc confirmed (Đã xác nhận)
+     * 4. Khi đã completed hoặc cancelled thì khóa vĩnh viễn
+     */
+    function kiem_tra_chuyen_trang_thai_don_hang(string $trangThaiCu, string $trangThaiMoi): array
+    {
+        $tenTrangThai = [
+            'pending'    => 'Chờ xác nhận',
+            'confirmed'  => 'Đã xác nhận',
+            'processing' => 'Đang chuẩn bị hàng',
+            'shipping'   => 'Đang giao hàng',
+            'completed'  => 'Đã giao thành công',
+            'cancelled'  => 'Đã hủy',
+        ];
+
+        // Kiểm tra mã trạng thái có tồn tại không
+        if (!isset($tenTrangThai[$trangThaiCu]) || !isset($tenTrangThai[$trangThaiMoi])) {
+            return [
+                'hopLe'    => false,
+                'thongBao' => 'Trạng thái đơn hàng không hợp lệ!',
+            ];
+        }
+
+        // Nếu chọn trùng trạng thái hiện tại
+        if ($trangThaiCu === $trangThaiMoi) {
+            return [
+                'hopLe'    => false,
+                'thongBao' => 'Đơn hàng hiện đã ở trạng thái "' . $tenTrangThai[$trangThaiCu] . '".',
+            ];
+        }
+
+        // Nếu đơn đã hoàn thành hoặc đã hủy thì khóa vĩnh viễn
+        if ($trangThaiCu === 'completed') {
+            return [
+                'hopLe'    => false,
+                'thongBao' => 'Đơn hàng đã giao thành công, trạng thái đã được khóa vĩnh viễn và không thể chỉnh sửa!',
+            ];
+        }
+        if ($trangThaiCu === 'cancelled') {
+            return [
+                'hopLe'    => false,
+                'thongBao' => 'Đơn hàng đã hủy, không được phép khôi phục hoặc chuyển sang trạng thái khác!',
+            ];
+        }
+
+        // Bảng quy định các trạng thái kế tiếp hợp lệ cho từng bước
+        $cacBuocHopLe = [
+            'pending'    => ['confirmed', 'cancelled'],  // Chờ xác nhận -> Đã xác nhận hoặc Hủy
+            'confirmed'  => ['processing', 'cancelled'], // Đã xác nhận -> Đang chuẩn bị hàng hoặc Hủy
+            'processing' => ['shipping'],                // Đang chuẩn bị hàng -> Đang giao hàng
+            'shipping'   => ['completed'],               // Đang giao hàng -> Đã giao thành công
+        ];
+
+        $choPhep = $cacBuocHopLe[$trangThaiCu] ?? [];
+
+        if (!in_array($trangThaiMoi, $choPhep, true)) {
+            if ($trangThaiMoi === 'cancelled') {
+                return [
+                    'hopLe'    => false,
+                    'thongBao' => 'Chỉ được phép hủy đơn hàng khi đang ở trạng thái "Chờ xác nhận" hoặc "Đã xác nhận"!',
+                ];
+            }
+
+            // Kiểm tra quay ngược trạng thái
+            $thuTu = [
+                'pending'    => 1,
+                'confirmed'  => 2,
+                'processing' => 3,
+                'shipping'   => 4,
+                'completed'  => 5,
+            ];
+            if (isset($thuTu[$trangThaiMoi]) && isset($thuTu[$trangThaiCu]) && $thuTu[$trangThaiMoi] < $thuTu[$trangThaiCu]) {
+                return [
+                    'hopLe'    => false,
+                    'thongBao' => 'Không được phép quay ngược từ "' . $tenTrangThai[$trangThaiCu] . '" về "' . $tenTrangThai[$trangThaiMoi] . '"!',
+                ];
+            }
+
+            return [
+                'hopLe'    => false,
+                'thongBao' => 'Không được nhảy cóc trạng thái! Từ "' . $tenTrangThai[$trangThaiCu] . '" chỉ được chuyển sang trạng thái kế tiếp hợp lệ.',
+            ];
+        }
+
+        return [
+            'hopLe'    => true,
+            'thongBao' => 'Hợp lệ',
+        ];
     }
 }

@@ -52,8 +52,8 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                 <span><i class="fa-solid fa-location-dot me-1 text-primary"></i> Hệ thống 50 Showroom toàn quốc</span>
             </div>
             <div class="d-flex gap-3">
-                <a href="javascript:void(0)"><i class="fa-solid fa-shield-heart me-1"></i> Chính sách bảo hành</a>
-                <a href="javascript:void(0)"><i class="fa-solid fa-headset me-1"></i> Hỗ trợ kỹ thuật 24/7</a>
+                <a href="javascript:void(0)" onclick="openPolicyModal('warranty')"><i class="fa-solid fa-shield-heart me-1"></i> Chính sách bảo hành</a>
+                <a href="javascript:void(0)" onclick="openPolicyModal('support')"><i class="fa-solid fa-headset me-1"></i> Hỗ trợ kỹ thuật 24/7</a>
             </div>
         </div>
     </div>
@@ -126,8 +126,8 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                                 </li>
                                 <?php if ($authUser && !$isAdminUser): ?>
                                     <li>
-                                        <a class="dropdown-item py-2 fw-semibold text-warning-emphasis" href="index.php?action=order-tracking">
-                                            <i class="fa-solid fa-truck-fast text-warning me-2"></i> Theo dõi giao hàng
+                                        <a class="dropdown-item py-2 fw-semibold text-primary" href="index.php?action=order-tracking">
+                                            <i class="fa-solid fa-magnifying-glass text-primary me-2"></i> Kiểm tra đơn hàng
                                         </a>
                                     </li>
                                     <li>
@@ -227,6 +227,27 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
     <!-- PHẦN 4: NỘI DUNG CHÍNH (VIEW CONTENT) -->
     <main>
         <?php
+        if (!in_array($view ?? '', ['login', 'register'], true)) {
+            $globalFlash = flash_get();
+            if ($globalFlash && !empty($globalFlash['message'])):
+                $gfType = $globalFlash['type'] ?? 'info';
+                if ($gfType === 'error') {
+                    $gfType = 'danger';
+                }
+                $gfIcon = $gfType === 'success'
+                    ? 'fa-circle-check'
+                    : ($gfType === 'warning' ? 'fa-circle-exclamation' : 'fa-triangle-exclamation');
+        ?>
+            <div class="container mt-3">
+                <div class="alert alert-<?= e($gfType) ?> alert-dismissible fade show shadow-sm mb-0" role="alert">
+                    <i class="fa-solid <?= e($gfIcon) ?> me-2"></i>
+                    <?= e($globalFlash['message']) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            </div>
+        <?php
+            endif;
+        }
         if (isset($view)) {
             require_once PATH_VIEW . $view . '.php';
         }
@@ -268,11 +289,11 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                 <div class="col-6 col-md-6 col-lg-3">
                     <h5 class="footer-title">Chính sách & Hỗ trợ</h5>
                     <ul class="footer-links">
-                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Chính sách bảo hành 12 tháng</a></li>
-                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Chính sách đổi trả 1 - 1</a></li>
-                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Hướng dẫn mua hàng trả góp 0%</a></li>
-                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Vận chuyển & Giao nhận hàng</a></li>
-                        <li><a href="javascript:void(0)"><i class="fa-solid fa-angle-right"></i> Bảo mật thông tin khách hàng</a></li>
+                        <li><a href="javascript:void(0)" onclick="openPolicyModal('warranty')"><i class="fa-solid fa-angle-right"></i> Chính sách bảo hành 12 tháng</a></li>
+                        <li><a href="javascript:void(0)" onclick="openPolicyModal('return')"><i class="fa-solid fa-angle-right"></i> Chính sách đổi trả 1 - 1</a></li>
+                        <li><a href="javascript:void(0)" onclick="openPolicyModal('installment')"><i class="fa-solid fa-angle-right"></i> Hướng dẫn mua hàng trả góp 0%</a></li>
+                        <li><a href="javascript:void(0)" onclick="openPolicyModal('shipping')"><i class="fa-solid fa-angle-right"></i> Vận chuyển & Giao nhận hàng</a></li>
+                        <li><a href="javascript:void(0)" onclick="openPolicyModal('privacy')"><i class="fa-solid fa-angle-right"></i> Bảo mật thông tin khách hàng</a></li>
                     </ul>
                 </div>
 
@@ -345,7 +366,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                 <div class="modal-body p-3" id="cartItemsContainer" style="max-height: 450px; overflow-y: auto;">
                     <!-- Danh sách sản phẩm trong giỏ được JavaScript render vào đây -->
                 </div>
-                <div class="modal-footer d-flex justify-content-between align-items-center" id="cartActionFooter">
+                <div class="modal-footer justify-content-between align-items-center" id="cartActionFooter">
                     <div>
                         <span class="small text-muted d-block">Tổng tiền thanh toán:</span>
                         <span class="h4 fw-bold text-danger mb-0" id="cartTotalPrice">0 ₫</span>
@@ -375,7 +396,46 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
             </div>
         </div>
     </div>
+
+    <!-- Modal Thông tin tài khoản khách hàng -->
+    <div class="modal fade" id="accountInfoModal" tabindex="-1" aria-labelledby="accountInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title fw-bold" id="accountInfoModalLabel"><i class="fa-solid fa-id-badge me-2"></i>Thông Tin Tài Khoản</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4" id="accountInfoModalBody"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Danh sách yêu thích -->
+    <div class="modal fade" id="wishlistModal" tabindex="-1" aria-labelledby="wishlistModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold" id="wishlistModalLabel"><i class="fa-solid fa-heart me-2"></i>Danh Sách Yêu Thích</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-3" id="wishlistModalBody"></div>
+            </div>
+        </div>
+    </div>
     <?php endif; ?>
+
+    <!-- Modal Thông tin chính sách & Hỗ trợ -->
+    <div class="modal fade" id="policyInfoModal" tabindex="-1" aria-labelledby="policyInfoModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold" id="policyInfoModalLabel">Chính sách TECH STORE</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4 small" id="policyInfoModalBody"></div>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast thông báo góc màn hình -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1080;">

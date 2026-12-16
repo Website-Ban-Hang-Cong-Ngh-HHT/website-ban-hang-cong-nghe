@@ -890,6 +890,28 @@ a:hover {
     .hero-slide-content p {
         font-size: 0.9rem;
     }
+    .header-action-btn {
+        padding: 6px 10px;
+        font-size: 0.82rem;
+    }
+    #authUserName {
+        max-width: 78px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    #authUserBadge {
+        display: none;
+    }
+    .chart-bars-wrapper {
+        gap: 4px;
+        overflow-x: auto;
+    }
+    .shopee-product-row .text-truncate {
+        max-width: 210px !important;
+    }
 }
 
 /* ==========================================================================
@@ -1333,6 +1355,60 @@ a:hover {
     font-weight: 600;
 }
 
+/* Bộ lọc & Biểu đồ doanh thu động từ MySQL */
+.revenue-stat-pill {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    height: 100%;
+}
+
+.revenue-chart-scroll {
+    overflow-x: auto;
+    padding-bottom: 4px;
+}
+
+.revenue-bars-dynamic {
+    height: 245px;
+    min-width: 100%;
+    padding-top: 28px;
+    gap: 8px;
+}
+
+.revenue-bar-col {
+    min-width: 44px;
+}
+
+.revenue-bar-value {
+    font-size: 0.68rem;
+    margin-bottom: 4px;
+    white-space: nowrap;
+}
+
+.revenue-bar-track {
+    width: 100%;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+}
+
+.revenue-bar-zero {
+    background: #cbd5e1 !important;
+    border-radius: 2px !important;
+    opacity: 0.7;
+}
+
+@media (max-width: 576px) {
+    .revenue-bar-col {
+        min-width: 36px;
+    }
+    .revenue-bars-dynamic {
+        height: 215px;
+    }
+}
+
 /* --- BẢNG DỮ LIỆU ADMIN HIỆN ĐẠI --- */
 .admin-card-table {
     background: #ffffff;
@@ -1577,6 +1653,134 @@ a:hover {
 .stock-out-of-stock {
     background-color: #fee2e2;
     color: #b91c1c;
+}
+
+/* Bộ chọn số lượng & cụm nút mua hàng trong Modal chi tiết sản phẩm */
+.detail-purchase-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px;
+}
+
+.detail-qty-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.detail-action-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.qty-selector-group {
+    display: inline-flex;
+    align-items: stretch;
+    border: 1.5px solid #cbd5e1;
+    border-radius: var(--radius-sm);
+    background-color: #ffffff;
+    overflow: hidden;
+    height: 42px;
+    flex-shrink: 0;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qty-selector-group:focus-within {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+
+.qty-btn {
+    width: 38px;
+    border: none;
+    background-color: #f1f5f9;
+    color: var(--secondary-color);
+    font-size: 1rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.2s ease, color 0.2s ease;
+    user-select: none;
+}
+
+.qty-btn:hover:not(:disabled) {
+    background-color: var(--primary-color);
+    color: #ffffff;
+}
+
+.qty-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.qty-input {
+    width: 56px;
+    border: none;
+    border-left: 1px solid #e2e8f0;
+    border-right: 1px solid #e2e8f0;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: var(--secondary-color);
+    background-color: #ffffff;
+    outline: none;
+    padding: 0 4px;
+}
+
+.detail-action-buttons {
+    display: flex;
+    flex: 1;
+    min-width: 220px;
+    gap: 8px;
+}
+
+.detail-action-buttons .btn {
+    min-height: 42px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+
+.detail-qty-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px dashed #cbd5e1;
+    font-size: 0.85rem;
+}
+
+@media (max-width: 576px) {
+    .detail-action-row {
+        flex-direction: column;
+    }
+    .qty-selector-group {
+        width: 100%;
+        justify-content: space-between;
+    }
+    .qty-btn {
+        width: 46px;
+    }
+    .qty-input {
+        flex: 1;
+        width: auto;
+    }
+    .detail-action-buttons {
+        width: 100%;
+        min-width: 0;
+    }
 }
 
 /* Quản lý biến thể trong Admin (Modal & Bảng) */
@@ -1978,6 +2182,84 @@ a:hover {
     cursor: not-allowed;
     background-color: #f8fafc;
     border-color: #e2e8f0;
+}
+
+/* ============================================================= */
+/* GIAO DIỆN THU GỌN / MỞ RỘNG SẢN PHẨM TRONG LỊCH SỬ ĐƠN HÀNG  */
+/* ============================================================= */
+.order-item-thumb {
+    width: 48px;
+    height: 48px;
+    object-fit: contain;
+}
+
+.order-item-meta {
+    font-size: 0.8rem;
+}
+
+/* Hiệu ứng mở rộng mượt mà, không giới hạn số lượng sản phẩm */
+.order-items-extra {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition: grid-template-rows 0.28s ease, opacity 0.24s ease, visibility 0.24s ease;
+}
+
+.order-items-extra.is-expanded {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+}
+
+.order-items-extra-inner {
+    overflow: hidden;
+}
+
+.order-items-toggle-bar {
+    background-color: #f8fafc;
+    border-radius: 8px;
+    padding: 8px 12px;
+    margin-top: 4px;
+}
+
+.btn-order-toggle {
+    background-color: #eff6ff;
+    color: var(--primary-color);
+    border: 1px solid #bfdbfe;
+    font-weight: 600;
+    font-size: 0.82rem;
+    padding: 4px 12px;
+    border-radius: 20px;
+    transition: all 0.2s ease;
+}
+
+.btn-order-toggle:hover {
+    background-color: var(--primary-color);
+    color: #ffffff;
+    border-color: var(--primary-color);
+}
+
+#orderHistoryModal .modal-body {
+    max-height: 75vh;
+    overflow-y: auto;
+}
+
+@media (max-width: 576px) {
+    .order-item-row {
+        gap: 10px !important;
+    }
+    .order-item-thumb {
+        width: 42px;
+        height: 42px;
+    }
+    .order-items-toggle-bar {
+        padding: 8px 10px;
+    }
+    .btn-order-toggle {
+        width: 100%;
+        text-align: center;
+    }
 }
 
 

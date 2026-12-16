@@ -21,7 +21,7 @@ class AuthController
         $redirectUrl = trim((string) ($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
 
         if (is_logged_in()) {
-            if ($redirectUrl !== '' && str_starts_with($redirectUrl, 'index.php')) {
+            if (is_safe_redirect_url($redirectUrl)) {
                 if (!is_admin() && str_contains($redirectUrl, 'action=admin')) {
                     redirect('index.php');
                 }
@@ -71,7 +71,7 @@ class AuthController
                     }
 
                     // Nếu không có URL chuyển hướng hợp lệ, chuyển về Admin (nếu là admin) hoặc Trang chủ
-                    if ($target === '' || !str_starts_with($target, 'index.php')) {
+                    if (!is_safe_redirect_url($target)) {
                         $target = ($user['role'] === 'admin') ? 'index.php?action=admin' : 'index.php';
                     }
 
@@ -123,8 +123,8 @@ class AuthController
                 $password === '' || $confirmPassword === ''
             ) {
                 $error = 'Vui lòng nhập đầy đủ tất cả các trường!';
-            } elseif (mb_strlen($old['full_name']) < 2) {
-                $error = 'Họ và tên phải có ít nhất 2 ký tự!';
+            } elseif (mb_strlen($old['full_name']) < 2 || mb_strlen($old['full_name']) > 100) {
+                $error = 'Họ và tên phải có độ dài từ 2 đến 100 ký tự!';
             } elseif (!preg_match('/^[a-z0-9_]{3,30}$/', $old['username'])) {
                 $error = 'Tên đăng nhập chỉ gồm chữ không dấu, số, dấu gạch dưới và dài 3 - 30 ký tự!';
             } elseif (in_array($old['username'], ['admin', 'administrator', 'root'], true)) {
@@ -157,7 +157,7 @@ class AuthController
                     flash_set('success', 'Đăng ký thành công! Vui lòng đăng nhập bằng tài khoản vừa tạo.');
                     $redirectTarget = trim((string) ($_POST['redirect'] ?? $_GET['redirect'] ?? ''));
                     $loginTarget = 'index.php?action=login';
-                    if ($redirectTarget !== '' && str_starts_with($redirectTarget, 'index.php')) {
+                    if (is_safe_redirect_url($redirectTarget)) {
                         $loginTarget .= '&redirect=' . urlencode($redirectTarget);
                     }
                     redirect($loginTarget);

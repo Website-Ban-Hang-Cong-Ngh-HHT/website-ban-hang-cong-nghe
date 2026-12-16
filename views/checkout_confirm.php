@@ -289,29 +289,35 @@ function renderConfirmOrderItems(cart) {
         totalAmount += itemTotal;
         totalItems += item.quantity;
 
+        const safeName = typeof escapeHtml === 'function' ? escapeHtml(item.name) : String(item.name || '');
+        const safeColor = typeof escapeHtml === 'function' ? escapeHtml(item.color) : String(item.color || '');
+        const safeStorage = typeof escapeHtml === 'function' ? escapeHtml(item.storage) : String(item.storage || '');
+        const safeSku = typeof escapeHtml === 'function' ? escapeHtml(item.sku) : String(item.sku || '');
+        const safeImage = typeof escapeHtml === 'function' ? escapeHtml(item.image) : String(item.image || '');
+
         let variantBadgeHTML = '';
         if (item.color || item.storage) {
             variantBadgeHTML = `
                 <div class="small text-muted mb-1">
-                    ${item.color ? `<span class="badge bg-light text-dark border me-1">Màu: ${item.color}</span>` : ''}
-                    ${item.storage ? `<span class="badge bg-light text-dark border me-1">${item.storage}</span>` : ''}
-                    ${item.sku ? `<span class="badge bg-secondary-subtle text-secondary font-monospace">${item.sku}</span>` : ''}
+                    ${item.color ? `<span class="badge bg-light text-dark border me-1">Màu: ${safeColor}</span>` : ''}
+                    ${item.storage ? `<span class="badge bg-light text-dark border me-1">${safeStorage}</span>` : ''}
+                    ${item.sku ? `<span class="badge bg-secondary-subtle text-secondary font-monospace">${safeSku}</span>` : ''}
                 </div>
             `;
         }
 
         return `
             <div class="d-flex align-items-center justify-content-between p-2 mb-2 bg-light rounded-3 border">
-                <img src="${item.image}" 
-                     alt="${item.name}" 
+                <img src="${safeImage}" 
+                     alt="${safeName}" 
                      class="rounded border p-1 bg-white me-2" 
                      style="width: 50px; height: 50px; object-fit: contain;"
-                     onerror="handleImageError(this, '${item.name.replace(/'/g, "\\'")}')">
+                     onerror="handleImageError(this, ${JSON.stringify(String(item.name || ''))})">
                 <div class="flex-grow-1 me-2 min-w-0">
-                    <h6 class="mb-0 text-truncate fw-bold text-dark small" title="${item.name}">${item.name}</h6>
+                    <h6 class="mb-0 text-truncate fw-bold text-dark small" title="${safeName}">${safeName}</h6>
                     ${variantBadgeHTML}
                     <div class="small text-muted">
-                        ${formatCurrency(item.price)} × <b class="text-primary">${item.quantity}</b>
+                        ${formatCurrency(item.price)} × <b class="text-primary">${Number(item.quantity) || 1}</b>
                     </div>
                 </div>
                 <div class="text-end fw-bold text-danger small">
@@ -473,7 +479,7 @@ function handleViewOrderHistory() {
     const modalEl = document.getElementById('orderHistoryModal');
     if (modalEl && window.bootstrap) {
         if (typeof renderOrderHistory === 'function') renderOrderHistory();
-        const modal = new bootstrap.Modal(modalEl);
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
         modal.show();
     } else {
         window.location.href = 'index.php';

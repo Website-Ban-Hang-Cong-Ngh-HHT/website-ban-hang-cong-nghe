@@ -228,28 +228,40 @@ if (!is_logged_in()) {
             </div>
 
             <!-- ===================================================== -->
-            <!-- 3. KHỐI SHOPEE VOUCHER (MÃ GIẢM GIÁ)                   -->
+            <!-- 3. KHỐI MÃ KHUYẾN MÃI (XÁC THỰC TRỰC TIẾP MYSQL)      -->
             <!-- ===================================================== -->
             <div class="shopee-card p-3 p-md-4">
                 <div class="d-flex flex-column flex-md-row justify-content-between align-items-start align-items-md-center gap-3">
                     <div class="d-flex align-items-center gap-2">
                         <i class="fa-solid fa-ticket text-shopee fs-5"></i>
-                        <span class="fw-bold text-dark fs-6">TECH STORE / Shopee Voucher</span>
+                        <span class="fw-bold text-dark fs-6">Mã Khuyến Mãi TECH STORE</span>
                     </div>
 
-                    <!-- Khu vực chọn Voucher hoặc nhập mã -->
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <select id="selectVoucher" class="form-select form-select-sm w-auto" onchange="thayDoiVoucher()">
-                            <option value="">-- Không sử dụng voucher --</option>
-                            <option value="GIAM20K">GIAM20K - Giảm 20.000 ₫</option>
-                            <option value="GIAM10PT">GIAM10PT - Giảm 10% (Tối đa 50.000 ₫)</option>
-                            <option value="FREESHIP">FREESHIP - Miễn phí vận chuyển (Tối đa 30.000 ₫)</option>
-                        </select>
-                        <span class="badge bg-success-subtle text-success border border-success-subtle py-2 px-3 fw-semibold" id="hienThiNhanVoucher">
-                            Chưa chọn mã
-                        </span>
+                    <!-- Ô nhập mã giảm giá & nút Áp dụng -->
+                    <div class="d-flex flex-wrap align-items-center gap-2 flex-grow-1 justify-content-md-end" style="max-width: 520px; width: 100%;">
+                        <div class="input-group input-group-sm" style="max-width: 320px;">
+                            <input type="text"
+                                   id="inputCouponCode"
+                                   class="form-control text-uppercase font-monospace"
+                                   placeholder="Nhập mã khuyến mãi..."
+                                   autocomplete="off"
+                                   onkeydown="if(event.key==='Enter'){event.preventDefault();apDungMaKhuyenMai();}">
+                            <button type="button" class="btn btn-shopee px-3 py-1 fw-bold" id="btnApplyCoupon" onclick="apDungMaKhuyenMai()">
+                                Áp dụng
+                            </button>
+                        </div>
+
+                        <!-- Hiển thị mã đã áp dụng kèm nút xóa mã -->
+                        <div id="khungMaDaApDung" class="d-none align-items-center gap-2 bg-success-subtle text-success border border-success-subtle rounded px-2 py-1 small fw-semibold">
+                            <i class="fa-solid fa-circle-check"></i>
+                            <span id="hienThiNhanVoucher">Đã áp dụng</span>
+                            <button type="button" class="btn btn-link btn-sm text-danger p-0 ms-1 text-decoration-none fw-bold" onclick="xoaMaKhuyenMai()" title="Xóa mã và nhập mã khác">
+                                <i class="fa-solid fa-xmark"></i> Xóa mã
+                            </button>
+                        </div>
                     </div>
                 </div>
+                <div id="couponFeedbackMsg" class="small mt-2 d-none" role="alert"></div>
             </div>
 
             <!-- ===================================================== -->
@@ -303,12 +315,12 @@ if (!is_logged_in()) {
                             <span class="text-dark fw-semibold" id="hienThiTongPhiShip">0 ₫</span>
                         </div>
 
-                        <div class="d-flex justify-content-between text-muted small mb-2" id="dongGiamGiaShip" style="display: none;">
+                        <div class="d-flex justify-content-between text-muted small mb-2 d-none" id="dongGiamGiaShip">
                             <span>Giảm giá phí vận chuyển:</span>
                             <span class="text-success fw-semibold" id="hienThiGiamGiaShip">- 0 ₫</span>
                         </div>
 
-                        <div class="d-flex justify-content-between text-muted small mb-3" id="dongGiamGiaVoucher" style="display: none;">
+                        <div class="d-flex justify-content-between text-muted small mb-3 d-none" id="dongGiamGiaVoucher">
                             <span>Tổng cộng Voucher giảm giá:</span>
                             <span class="text-success fw-semibold" id="hienThiGiamGiaVoucher">- 0 ₫</span>
                         </div>
@@ -499,8 +511,9 @@ var phuongThucVanChuyenHienTai = "standard";
 // Biến lưu thông tin phí vận chuyển hiện tại (mặc định 30.000₫ cho Giao thường)
 var phiVanChuyenHienTai = 30000;
 
-// Biến lưu thông tin voucher hiện tại
+// Biến lưu thông tin mã khuyến mãi đã được PHP/MySQL xác thực
 var maVoucherHienTai = "";
+var thongTinMaDaApDung = null; // { code, discountAmount, description }
 
 // ===================================================================
 // 2. KHI TẢI TRANG XONG THÌ CHẠY HÀM KHỞI TẠO (INIT)
@@ -560,27 +573,48 @@ function khoiTaoTrangThanhToan() {
     // 3. Hiển thị danh sách sản phẩm từ giỏ hàng
     hienThiDanhSachSanPham(cart);
 
-    // 4. Khởi tạo phương thức vận chuyển (Giao thường & Giao hỏa tốc)
+    // 4. Reset trạng thái mã khuyến mãi khi khởi tạo trang
+    xoaMaKhuyenMai(true);
+
+    // 5. Khởi tạo phương thức vận chuyển (Giao thường & Giao hỏa tốc)
     khoiTaoThongTinVanChuyen();
     chonPhuongThucVanChuyen("standard");
 
-    // 5. Tính toán tổng tiền
+    // 6. Tính toán tổng tiền
     tinhTongTien();
 }
 
+// Chống XSS khi render HTML trong trang thanh toán
+function escapeCheckoutHtml(str) {
+    if (typeof escapeHtml === "function") return escapeHtml(str);
+    return String(str == null ? "" : str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+}
+
 // ===================================================================
-// 3. QUẢN LÝ GIỎ HÀNG (LẤY TỪ LOCALSTORAGE)
+// 3. QUẢN LÝ GIỎ HÀNG (LẤY CÁC SẢN PHẨM ĐƯỢC CHỌN TỪ LOCALSTORAGE)
 // ===================================================================
-function layGioHang() {
-    // Gọi hàm getCart() có sẵn từ main.js hoặc đọc trực tiếp từ localStorage
+function layToanBoGioHang() {
     if (typeof getCart === "function") {
         return getCart();
     }
-    var duLieu = localStorage.getItem("techstore_cart_v2");
-    if (!duLieu) {
-        duLieu = localStorage.getItem("techstore_cart");
+    try {
+        var duLieu = localStorage.getItem("techstore_cart_v2") || localStorage.getItem("techstore_cart");
+        var parsed = duLieu ? JSON.parse(duLieu) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
     }
-    return duLieu ? JSON.parse(duLieu) : [];
+}
+
+function layGioHang() {
+    return layToanBoGioHang().filter(function (item) {
+        return item && item.selected !== false;
+    });
 }
 
 // Định dạng số tiền sang chuẩn Việt Nam (ví dụ: 100000 -> 100.000 ₫)
@@ -606,7 +640,12 @@ function layDanhSachDiaChi() {
     var key = layKhoaLuuDiaChi();
     var duLieuLuu = localStorage.getItem(key);
     if (duLieuLuu) {
-        return JSON.parse(duLieuLuu);
+        try {
+            var parsed = JSON.parse(duLieuLuu);
+            if (Array.isArray(parsed)) return parsed;
+        } catch (e) {
+            // Dữ liệu lỗi -> khởi tạo lại
+        }
     }
     // Lấy thông tin user hiện tại nếu có để điền sẵn tên & SĐT người nhận
     var user = (typeof getCurrentUser === "function") ? getCurrentUser() : null;
@@ -677,6 +716,7 @@ function moModalChonDiaChi() {
         chuyenDenTrangDangNhap("Vui lòng đăng nhập để quản lý địa chỉ nhận hàng!", "index.php?action=checkout");
         return;
     }
+    idTamDangChon = idDiaChiDangChon;
     var modal = document.getElementById("modalChonDiaChi");
     if (modal) modal.style.display = "flex";
     hienThiDanhSachDiaChiTrongModal();
@@ -705,29 +745,34 @@ function hienThiDanhSachDiaChiTrongModal() {
         var isChecked = (dc.id == idDiaChiDangChon) ? "checked" : "";
         var diaChiDayDu = dc.diaChiChiTiet + ", " + dc.phuongXa + ", " + dc.quanHuyen + ", " + dc.tinhThanh;
 
+        var safeHoTen = escapeCheckoutHtml(dc.hoTen);
+        var safeSdt = escapeCheckoutHtml(dc.soDienThoai);
+        var safeDiaChiDayDu = escapeCheckoutHtml(diaChiDayDu);
+        var safeId = Number(dc.id) || 0;
+
         html += '<div class="shopee-address-item">';
         // Radio chọn địa chỉ này
         html += '  <div class="pt-1">';
-        html += '    <input type="radio" name="radioChonDiaChi" value="' + dc.id + '" ' + isChecked + ' onchange="chonDiaChiTam(' + dc.id + ')">';
+        html += '    <input type="radio" name="radioChonDiaChi" value="' + safeId + '" ' + isChecked + ' onchange="chonDiaChiTam(' + safeId + ')">';
         html += '  </div>';
 
         // Thông tin địa chỉ
         html += '  <div class="flex-grow-1">';
         html += '    <div class="d-flex flex-wrap align-items-center gap-2 mb-1">';
-        html += '      <strong class="text-dark">' + dc.hoTen + '</strong>';
-        html += '      <span class="text-muted small">| ' + dc.soDienThoai + '</span>';
+        html += '      <strong class="text-dark">' + safeHoTen + '</strong>';
+        html += '      <span class="text-muted small">| ' + safeSdt + '</span>';
         if (dc.laMacDinh) {
             html += '  <span class="badge-shopee-default">Mặc định</span>';
         }
         html += '    </div>';
-        html += '    <div class="text-secondary small mb-2">' + diaChiDayDu + '</div>';
+        html += '    <div class="text-secondary small mb-2">' + safeDiaChiDayDu + '</div>';
 
         // Các nút thao tác: Cập nhật, Xóa, Thiết lập mặc định
         html += '    <div class="d-flex gap-3 small">';
-        html += '      <a href="javascript:void(0)" class="text-primary text-decoration-none" onclick="moFormSuaDiaChi(' + dc.id + ')">Cập nhật</a>';
-        html += '      <a href="javascript:void(0)" class="text-danger text-decoration-none" onclick="xoaDiaChi(' + dc.id + ')">Xóa</a>';
+        html += '      <a href="javascript:void(0)" class="text-primary text-decoration-none" onclick="moFormSuaDiaChi(' + safeId + ')">Cập nhật</a>';
+        html += '      <a href="javascript:void(0)" class="text-danger text-decoration-none" onclick="xoaDiaChi(' + safeId + ')">Xóa</a>';
         if (!dc.laMacDinh) {
-            html += '  <a href="javascript:void(0)" class="text-secondary text-decoration-none" onclick="thietLapMacDinh(' + dc.id + ')">Thiết lập mặc định</a>';
+            html += '  <a href="javascript:void(0)" class="text-secondary text-decoration-none" onclick="thietLapMacDinh(' + safeId + ')">Thiết lập mặc định</a>';
         }
         html += '    </div>';
         html += '  </div>';
@@ -797,10 +842,15 @@ function xoaDiaChi(id) {
     }
 
     if (viTri > -1) {
+        var wasDefault = Boolean(danhSach[viTri].laMacDinh);
         danhSach.splice(viTri, 1);
+        if (wasDefault && danhSach.length > 0) {
+            danhSach[0].laMacDinh = true;
+        }
         // Nếu địa chỉ vừa xóa là địa chỉ đang chọn, chuyển sang phần tử đầu tiên
         if (idDiaChiDangChon == id) {
             idDiaChiDangChon = danhSach[0].id;
+            idTamDangChon = danhSach[0].id;
         }
         luuDanhSachDiaChi(danhSach);
         hienThiDanhSachDiaChiTrongModal();
@@ -968,14 +1018,18 @@ function hienThiDanhSachSanPham(cart) {
             phanLoai = "Tiêu chuẩn";
         }
 
+        var safeSpName = escapeCheckoutHtml(sp.name);
+        var safeSpImage = escapeCheckoutHtml(sp.image);
+        var safePhanLoai = escapeCheckoutHtml(phanLoai);
+
         html += '<div class="shopee-product-row row g-2 align-items-center m-0">';
         
         // Cột Sản phẩm: Ảnh, tên và phân loại
         html += '  <div class="col-12 col-md-6 d-flex align-items-center gap-3">';
-        html += '    <img src="' + sp.image + '" alt="' + sp.name + '" class="shopee-product-img">';
-        html += '    <div>';
-        html += '      <div class="fw-bold text-dark small text-truncate" style="max-width: 320px;" title="' + sp.name + '">' + sp.name + '</div>';
-        html += '      <div class="text-muted small">Phân loại: ' + phanLoai + '</div>';
+        html += '    <img src="' + safeSpImage + '" alt="' + safeSpName + '" class="shopee-product-img" onerror="if(typeof handleImageError===\'function\'){handleImageError(this,\'' + String(sp.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\');}">';
+        html += '    <div class="min-w-0">';
+        html += '      <div class="fw-bold text-dark small text-truncate" style="max-width: 320px;" title="' + safeSpName + '">' + safeSpName + '</div>';
+        html += '      <div class="text-muted small">Phân loại: ' + safePhanLoai + '</div>';
         html += '    </div>';
         html += '  </div>';
 
@@ -1152,28 +1206,133 @@ function chonPhuongThucVanChuyen(loai) {
 }
 
 // ===================================================================
-// 7. XỬ LÝ VOUCHER (MÃ GIẢM GIÁ)
+// 7. XỬ LÝ MÃ KHUYẾN MÃI (XÁC THỰC TRỰC TIẾP TỪ MYSQL QUA PHP API)
 // ===================================================================
-function thayDoiVoucher() {
-    if (typeof kiemTraDangNhap === "function" && !kiemTraDangNhap()) {
-        chuyenDenTrangDangNhap("Vui lòng đăng nhập để sử dụng voucher giảm giá!", "index.php?action=checkout");
+function hienThiThongBaoMaKM(message, isError) {
+    var msgEl = document.getElementById("couponFeedbackMsg");
+    if (!msgEl) return;
+    if (!message) {
+        msgEl.classList.add("d-none");
+        msgEl.innerText = "";
         return;
     }
-    var selectEl = document.getElementById("selectVoucher");
-    maVoucherHienTai = selectEl ? selectEl.value : "";
-    var nhanEl = document.getElementById("hienThiNhanVoucher");
+    msgEl.className = "small mt-2 " + (isError ? "text-danger fw-semibold" : "text-success fw-semibold");
+    msgEl.innerText = message;
+    msgEl.classList.remove("d-none");
+}
 
-    if (maVoucherHienTai === "GIAM20K") {
-        if (nhanEl) nhanEl.innerText = "Đã áp dụng mã Giảm 20.000₫";
-    } else if (maVoucherHienTai === "GIAM10PT") {
-        if (nhanEl) nhanEl.innerText = "Đã áp dụng mã Giảm 10%";
-    } else if (maVoucherHienTai === "FREESHIP") {
-        if (nhanEl) nhanEl.innerText = "Đã áp dụng Freeship";
+function capNhatHienThiMaDaApDung() {
+    var badgeWrap = document.getElementById("khungMaDaApDung");
+    var nhanEl = document.getElementById("hienThiNhanVoucher");
+    var inputEl = document.getElementById("inputCouponCode");
+
+    if (thongTinMaDaApDung && maVoucherHienTai) {
+        if (badgeWrap) {
+            badgeWrap.classList.remove("d-none");
+            badgeWrap.classList.add("d-inline-flex");
+        }
+        if (nhanEl) {
+            nhanEl.innerText = thongTinMaDaApDung.code + " (- " + dinhDangTien(thongTinMaDaApDung.discountAmount) + ")";
+        }
+        if (inputEl) inputEl.value = thongTinMaDaApDung.code;
     } else {
-        if (nhanEl) nhanEl.innerText = "Chưa chọn mã";
+        if (badgeWrap) {
+            badgeWrap.classList.add("d-none");
+            badgeWrap.classList.remove("d-inline-flex");
+        }
+        if (nhanEl) nhanEl.innerText = "";
+    }
+}
+
+async function apDungMaKhuyenMai() {
+    if (typeof kiemTraDangNhap === "function" && !kiemTraDangNhap()) {
+        chuyenDenTrangDangNhap("Vui lòng đăng nhập để sử dụng mã khuyến mãi!", "index.php?action=checkout");
+        return;
     }
 
-    tinhTongTien();
+    var inputEl = document.getElementById("inputCouponCode");
+    var btnEl = document.getElementById("btnApplyCoupon");
+    var code = inputEl ? inputEl.value.trim().toUpperCase() : "";
+
+    if (!code) {
+        hienThiThongBaoMaKM("Vui lòng nhập mã khuyến mãi cần áp dụng!", true);
+        if (inputEl) inputEl.focus();
+        return;
+    }
+
+    var cart = layGioHang();
+    var tongTienHang = cart.reduce(function (s, sp) { return s + (Number(sp.price) * Number(sp.quantity)); }, 0);
+    if (tongTienHang <= 0) {
+        hienThiThongBaoMaKM("Giỏ hàng đang trống, không thể áp dụng mã khuyến mãi!", true);
+        return;
+    }
+
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.innerText = "Đang kiểm tra...";
+    }
+    hienThiThongBaoMaKM("", false);
+
+    try {
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+        var response = await fetch("index.php?action=apply-coupon", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                _csrf: csrfToken,
+                code: code,
+                subtotal: tongTienHang,
+                shippingFee: phiVanChuyenHienTai
+            })
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success) {
+            maVoucherHienTai = "";
+            thongTinMaDaApDung = null;
+            capNhatHienThiMaDaApDung();
+            tinhTongTien();
+            hienThiThongBaoMaKM(result.message || "Mã khuyến mãi không hợp lệ!", true);
+            return;
+        }
+
+        maVoucherHienTai = result.coupon.code;
+        thongTinMaDaApDung = {
+            code: result.coupon.code,
+            description: result.coupon.description || "",
+            discountType: result.coupon.discountType,
+            discountValue: Number(result.coupon.discountValue) || 0,
+            discountAmount: Number(result.discountAmount) || 0
+        };
+        capNhatHienThiMaDaApDung();
+        tinhTongTien();
+        hienThiThongBaoMaKM("Áp dụng thành công mã " + thongTinMaDaApDung.code + " — Giảm " + dinhDangTien(thongTinMaDaApDung.discountAmount) + "!", false);
+        if (typeof showToast === "function") {
+            showToast("Đã áp dụng mã " + thongTinMaDaApDung.code + " (-" + dinhDangTien(thongTinMaDaApDung.discountAmount) + ")", "success");
+        }
+    } catch (err) {
+        hienThiThongBaoMaKM("Không thể kiểm tra mã khuyến mãi lúc này. Vui lòng thử lại!", true);
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.innerText = "Áp dụng";
+        }
+    }
+}
+
+function xoaMaKhuyenMai(silent) {
+    maVoucherHienTai = "";
+    thongTinMaDaApDung = null;
+    var inputEl = document.getElementById("inputCouponCode");
+    if (inputEl) inputEl.value = "";
+    capNhatHienThiMaDaApDung();
+    hienThiThongBaoMaKM("", false);
+    if (!silent) {
+        tinhTongTien();
+        if (typeof showToast === "function") {
+            showToast("Đã xóa mã khuyến mãi. Bạn có thể nhập mã khác.", "info");
+        }
+    }
 }
 
 // ===================================================================
@@ -1209,24 +1368,14 @@ function tinhTongTien() {
         tongTienHang += (cart[i].price * cart[i].quantity);
     }
 
-    // 2. Tính giảm giá theo Voucher
+    // 2. Lấy số tiền giảm đã được máy chủ PHP/MySQL xác thực (không giảm vượt tổng tiền hàng, không làm sai phí ship)
     var giamGiaShip = 0;
-    var giamGiaVoucher = 0;
+    var giamGiaVoucher = (thongTinMaDaApDung && maVoucherHienTai)
+        ? Math.min(tongTienHang, Math.max(0, Number(thongTinMaDaApDung.discountAmount) || 0))
+        : 0;
 
-    if (maVoucherHienTai === "FREESHIP") {
-        // Giảm tối đa tiền ship hiện tại
-        giamGiaShip = phiVanChuyenHienTai > 30000 ? 30000 : phiVanChuyenHienTai;
-    } else if (maVoucherHienTai === "GIAM20K") {
-        giamGiaVoucher = 20000;
-    } else if (maVoucherHienTai === "GIAM10PT") {
-        giamGiaVoucher = Math.round(tongTienHang * 0.1);
-        // Tối đa giảm 50.000₫
-        if (giamGiaVoucher > 50000) giamGiaVoucher = 50000;
-    }
-
-    // 3. Tính tổng thanh toán cuối cùng
-    var tongThanhToan = tongTienHang + phiVanChuyenHienTai - giamGiaShip - giamGiaVoucher;
-    if (tongThanhToan < 0) tongThanhToan = 0;
+    // 3. Tính tổng thanh toán cuối cùng = (Tổng tiền hàng - Giảm giá) + Phí vận chuyển
+    var tongThanhToan = Math.max(0, tongTienHang - giamGiaVoucher) + phiVanChuyenHienTai;
 
     // 4. Hiển thị lên giao diện
     var tongTienHangNhoEl = document.getElementById("hienThiTongTienHangNho");
@@ -1242,20 +1391,20 @@ function tinhTongTien() {
     if (tongTienHangEl) tongTienHangEl.innerText = dinhDangTien(tongTienHang);
     if (tongPhiShipEl) tongPhiShipEl.innerText = dinhDangTien(phiVanChuyenHienTai);
 
-    // Hiển thị dòng giảm ship nếu có
+    // Hiển thị dòng giảm ship nếu có (dùng d-none thay vì inline display để không bị .d-flex của Bootstrap đè)
     if (giamGiaShip > 0) {
-        if (dongGiamGiaShipEl) dongGiamGiaShipEl.style.display = "flex";
+        if (dongGiamGiaShipEl) dongGiamGiaShipEl.classList.remove("d-none");
         if (hienThiGiamGiaShipEl) hienThiGiamGiaShipEl.innerText = "- " + dinhDangTien(giamGiaShip);
     } else {
-        if (dongGiamGiaShipEl) dongGiamGiaShipEl.style.display = "none";
+        if (dongGiamGiaShipEl) dongGiamGiaShipEl.classList.add("d-none");
     }
 
     // Hiển thị dòng voucher giảm giá nếu có
     if (giamGiaVoucher > 0) {
-        if (dongGiamGiaVoucherEl) dongGiamGiaVoucherEl.style.display = "flex";
+        if (dongGiamGiaVoucherEl) dongGiamGiaVoucherEl.classList.remove("d-none");
         if (hienThiGiamGiaVoucherEl) hienThiGiamGiaVoucherEl.innerText = "- " + dinhDangTien(giamGiaVoucher);
     } else {
-        if (dongGiamGiaVoucherEl) dongGiamGiaVoucherEl.style.display = "none";
+        if (dongGiamGiaVoucherEl) dongGiamGiaVoucherEl.classList.add("d-none");
     }
 
     // Hiển thị tổng thanh toán
@@ -1271,15 +1420,16 @@ function tinhTongTien() {
 }
 
 // ===================================================================
-// 10. XỬ LÝ KHI NGƯỜI DÙNG BẤM "ĐẶT HÀNG"
+// 10. XỬ LÝ KHI NGƯỜI DÙNG BẤM "ĐẶT HÀNG" (ĐỒNG BỘ MYSQL + LOCALSTORAGE)
 // ===================================================================
-function xuLyDatHang() {
+async function xuLyDatHang() {
     // 0. Bắt buộc đăng nhập trước khi đặt hàng
     if (typeof kiemTraDangNhap === "function" && !kiemTraDangNhap()) {
         chuyenDenTrangDangNhap("Vui lòng đăng nhập để đặt hàng!", "index.php?action=checkout");
         return;
     }
 
+    var fullCart = layToanBoGioHang();
     var cart = layGioHang();
     if (!cart || cart.length === 0) {
         alert("Giỏ hàng của bạn đang trống! Vui lòng chọn sản phẩm vào giỏ trước.");
@@ -1293,6 +1443,40 @@ function xuLyDatHang() {
         return;
     }
 
+    // 1. Kiểm tra điều kiện vận chuyển hỏa tốc TRƯỚC KHI trừ tồn kho
+    var infoVanChuyen = tinhThongTinGiaoHang(new Date());
+    if (phuongThucVanChuyenHienTai === "express" && !infoVanChuyen.duocGiaoHoaToc) {
+        alert("Đã qua 08:00 sáng, đơn hàng không thể chọn Giao hỏa tốc. Hệ thống đã tự động chuyển sang Giao thường.");
+        chonPhuongThucVanChuyen("standard");
+        return;
+    }
+
+    // 2. Kiểm tra trạng thái kinh doanh, số lượng hợp lệ & tồn kho thực tế của TẤT CẢ sản phẩm trước khi đặt
+    if (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) {
+        for (var cIdx = 0; cIdx < cart.length; cIdx++) {
+            var cItem = cart[cIdx];
+            var itemQty = Number(cItem.quantity);
+            if (!Number.isInteger(itemQty) || itemQty < 1) {
+                alert('Số lượng của sản phẩm "' + cItem.name + '" không hợp lệ! Vui lòng cập nhật lại giỏ hàng.');
+                return;
+            }
+            var foundProduct = PRODUCTS.find(function (p) { return p.id === cItem.id; });
+            if (!foundProduct || foundProduct.status === "inactive") {
+                alert('Sản phẩm "' + cItem.name + '" hiện tạm ngừng kinh doanh. Vui lòng cập nhật lại giỏ hàng!');
+                return;
+            }
+            if (foundProduct.variants) {
+                var foundVariant = foundProduct.variants.find(function (v) { return v.sku === cItem.sku; });
+                var liveStock = foundVariant ? Number(foundVariant.stock) : 0;
+                if (!foundVariant || liveStock < itemQty) {
+                    alert('Sản phẩm "' + cItem.name + ' (' + (cItem.color || '') + ' - ' + (cItem.storage || '') + ')" chỉ còn ' + liveStock + ' sản phẩm trong kho!');
+                    return;
+                }
+                cItem.maxStock = liveStock;
+            }
+        }
+    }
+
     var btnDatHang = document.getElementById("btnDatHang");
     if (btnDatHang) {
         if (btnDatHang.disabled) return;
@@ -1300,7 +1484,68 @@ function xuLyDatHang() {
         btnDatHang.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-2"></i> Đang xử lý đặt hàng...';
     }
 
-    // 1. Trừ số lượng tồn kho của từng phiên bản trong PRODUCTS
+    var ketQuaTien = tinhTongTien();
+    var now = new Date();
+    var orderDate = dinhDangNgay(now);
+    var orderTime = dinhDangGio(now);
+    var estimatedDeliveryDate = (phuongThucVanChuyenHienTai === "express") ? infoVanChuyen.ngayGiaoHoaToc : infoVanChuyen.ngayGiaoThuong;
+    var estimatedDeliveryTime = (phuongThucVanChuyenHienTai === "express") ? infoVanChuyen.gioGiaoHoaToc : infoVanChuyen.gioGiaoThuong;
+    var shippingMethodName = (phuongThucVanChuyenHienTai === "express") ? "Giao hỏa tốc" : "Giao thường";
+
+    var maDonHang = "DH" + Math.floor(1000 + Math.random() * 9000);
+    var loiNhan = document.getElementById("inputLoiNhan") ? document.getElementById("inputLoiNhan").value.trim() : "";
+    var diaChiDayDu = diaChi.diaChiChiTiet + ", " + diaChi.phuongXa + ", " + diaChi.quanHuyen + ", " + diaChi.tinhThanh;
+    var tenPhuongThuc = (phuongThucThanhToanHienTai === "BANK") ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
+    var currentUser = (typeof getCurrentUser === "function") ? getCurrentUser() : null;
+
+    // 3. Gửi đơn hàng lên máy chủ PHP (OrderController::placeOrder) — PHP tự kiểm tra lại mã khuyến mãi & trừ lượt dùng trong MySQL
+    var serverVerifiedTotal = ketQuaTien.tongThanhToan;
+    var serverVerifiedDiscount = ketQuaTien.giamGiaVoucher;
+    try {
+        var csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        var csrfToken = csrfMeta ? csrfMeta.getAttribute("content") : "";
+        var response = await fetch("index.php?action=place-order", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                _csrf: csrfToken,
+                fulfillmentMethod: "delivery",
+                paymentMethod: tenPhuongThuc,
+                shippingFee: ketQuaTien.phiVanChuyen,
+                couponCode: maVoucherHienTai || "",
+                customer: {
+                    fullName: diaChi.hoTen,
+                    phone: diaChi.soDienThoai,
+                    email: currentUser ? (currentUser.email || "") : "",
+                    fullAddress: diaChiDayDu,
+                    note: loiNhan
+                },
+                items: cart
+            })
+        });
+        var result = await response.json();
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "Không thể lưu đơn hàng lên máy chủ.");
+        }
+        if (result.orderId) {
+            maDonHang = result.orderId;
+        }
+        if (typeof result.total === "number") {
+            serverVerifiedTotal = result.total;
+        }
+        if (typeof result.discount === "number") {
+            serverVerifiedDiscount = result.discount;
+        }
+    } catch (err) {
+        if (btnDatHang) {
+            btnDatHang.disabled = false;
+            btnDatHang.innerHTML = "Đặt hàng";
+        }
+        alert(err.message || "Không thể đặt hàng lúc này. Vui lòng thử lại!");
+        return;
+    }
+
+    // 4. Trừ số lượng tồn kho của từng phiên bản trong PRODUCTS sau khi máy chủ xác nhận thành công
     if (typeof PRODUCTS !== "undefined" && Array.isArray(PRODUCTS)) {
         for (var i = 0; i < cart.length; i++) {
             var item = cart[i];
@@ -1308,9 +1553,7 @@ function xuLyDatHang() {
                 if (PRODUCTS[p].id === item.id && PRODUCTS[p].variants) {
                     for (var v = 0; v < PRODUCTS[p].variants.length; v++) {
                         if (PRODUCTS[p].variants[v].sku === item.sku) {
-                            if (PRODUCTS[p].variants[v].stock >= item.quantity) {
-                                PRODUCTS[p].variants[v].stock -= item.quantity;
-                            }
+                            PRODUCTS[p].variants[v].stock = Math.max(0, Number(PRODUCTS[p].variants[v].stock) - Number(item.quantity));
                         }
                     }
                 }
@@ -1321,62 +1564,33 @@ function xuLyDatHang() {
         }
     }
 
-    // 2. Tính tiền và tạo mã đơn hàng
-    var ketQuaTien = tinhTongTien();
-
-    // Kiểm tra điều kiện vận chuyển hỏa tốc tại thời điểm nhấn nút Đặt hàng
-    var infoVanChuyen = tinhThongTinGiaoHang(new Date());
-    if (phuongThucVanChuyenHienTai === "express" && !infoVanChuyen.duocGiaoHoaToc) {
-        alert("Đã qua 08:00 sáng, đơn hàng không thể chọn Giao hỏa tốc. Hệ thống đã tự động chuyển sang Giao thường.");
-        chonPhuongThucVanChuyen("standard");
-        if (btnDatHang) {
-            btnDatHang.disabled = false;
-            btnDatHang.innerHTML = 'Đặt hàng';
-        }
-        return;
-    }
-
-    // Thời gian đặt hàng cố định (không tự động thay đổi sau khi đặt)
-    var now = new Date();
-    var orderDate = dinhDangNgay(now); // Ví dụ: "26/11/2026"
-    var orderTime = dinhDangGio(now);  // Ví dụ: "07:30"
-    var estimatedDeliveryDate = (phuongThucVanChuyenHienTai === "express") ? infoVanChuyen.ngayGiaoHoaToc : infoVanChuyen.ngayGiaoThuong;
-    var estimatedDeliveryTime = (phuongThucVanChuyenHienTai === "express") ? infoVanChuyen.gioGiaoHoaToc : infoVanChuyen.gioGiaoThuong;
-    var shippingMethodName = (phuongThucVanChuyenHienTai === "express") ? "Giao hỏa tốc" : "Giao thường";
-
-    var maDonHang = "DH" + Math.floor(1000 + Math.random() * 9000);
-    var loiNhan = document.getElementById("inputLoiNhan") ? document.getElementById("inputLoiNhan").value.trim() : "";
-    var diaChiDayDu = diaChi.diaChiChiTiet + ", " + diaChi.phuongXa + ", " + diaChi.quanHuyen + ", " + diaChi.tinhThanh;
-
     // Tóm tắt sản phẩm
     var tomTatSanPham = [];
     for (var k = 0; k < cart.length; k++) {
         tomTatSanPham.push(cart[k].name + " x " + cart[k].quantity);
     }
 
-    var tenPhuongThuc = (phuongThucThanhToanHienTai === "BANK") ? "Chuyển khoản ngân hàng" : "Thanh toán khi nhận hàng (COD)";
-    var currentUser = (typeof getCurrentUser === "function") ? getCurrentUser() : null;
-
-    // Tạo đối tượng đơn hàng mới với các trường vận chuyển cố định
+    // Tạo đối tượng đơn hàng mới đồng bộ localStorage (kèm đầy đủ metadata vận chuyển)
     var donHangMoi = {
         id: maDonHang,
         userId: currentUser ? Number(currentUser.id) : null,
         customer: diaChi.hoTen,
         phone: diaChi.soDienThoai,
+        email: currentUser ? (currentUser.email || "") : "",
         address: diaChiDayDu,
         note: loiNhan,
         paymentMethod: tenPhuongThuc,
-        shippingMethod: phuongThucVanChuyenHienTai, // 'standard' hoặc 'express'
-        shippingMethodName: shippingMethodName,      // 'Giao thường' hoặc 'Giao hỏa tốc'
-        shippingFee: ketQuaTien.phiVanChuyen,       // 30000 hoặc 50000
-        orderDate: orderDate,                       // Ngày đặt (dd/mm/yyyy)
-        orderTime: orderTime,                       // Giờ đặt (hh:mm)
-        estimatedDeliveryDate: estimatedDeliveryDate, // Ngày giao dự kiến
-        estimatedDeliveryTime: estimatedDeliveryTime, // Giờ giao dự kiến (Trước 18:00 hoặc Trước hh:mm)
-        actualDeliveryTime: null,                   // Thời gian giao thực tế (Admin cập nhật khi hoàn thành)
-        deliveryHistory: [],                        // Lịch sử cập nhật ngày giao của Admin
-        total: ketQuaTien.tongThanhToan,
-        discount: ketQuaTien.giamGiaShip + ketQuaTien.giamGiaVoucher,
+        shippingMethod: phuongThucVanChuyenHienTai,
+        shippingMethodName: shippingMethodName,
+        shippingFee: ketQuaTien.phiVanChuyen,
+        orderDate: orderDate,
+        orderTime: orderTime,
+        estimatedDeliveryDate: estimatedDeliveryDate,
+        estimatedDeliveryTime: estimatedDeliveryTime,
+        actualDeliveryTime: null,
+        deliveryHistory: [],
+        total: serverVerifiedTotal,
+        discount: serverVerifiedDiscount,
         voucher: maVoucherHienTai,
         date: orderDate + " " + orderTime,
         status: "pending",
@@ -1385,7 +1599,7 @@ function xuLyDatHang() {
         items: cart
     };
 
-    // 3. Lưu đơn hàng vào danh sách đơn hàng của hệ thống (localStorage)
+    // 5. Lưu đơn hàng vào danh sách đơn hàng localStorage
     var orders = (typeof getStoredOrders === "function") ? getStoredOrders() : [];
     orders.unshift(donHangMoi);
     if (typeof saveStoredOrders === "function") {
@@ -1395,16 +1609,17 @@ function xuLyDatHang() {
         localStorage.setItem("techstore_orders", JSON.stringify(orders));
     }
 
-    // 4. Xóa giỏ hàng sau khi đặt thành công
+    // 6. Chỉ xóa các sản phẩm đã chọn đặt hàng; giữ lại các sản phẩm chưa chọn trong giỏ
+    var remainingCart = fullCart.filter(function (item) { return item && item.selected === false; });
     if (typeof saveCart === "function") {
-        saveCart([]);
+        saveCart(remainingCart);
     } else {
-        localStorage.setItem("techstore_cart_v2", JSON.stringify([]));
-        localStorage.setItem("techstore_cart", JSON.stringify([]));
+        localStorage.setItem("techstore_cart_v2", JSON.stringify(remainingCart));
+        localStorage.setItem("techstore_cart", JSON.stringify(remainingCart));
         if (typeof updateCartUI === "function") updateCartUI();
     }
 
-    // 5. Hiển thị giao diện Đặt hàng thành công
+    // 7. Hiển thị giao diện Đặt hàng thành công
     var khungThanhToanChinh = document.getElementById("khungThanhToanChinh");
     var khungDatHangThanhCong = document.getElementById("khungDatHangThanhCong");
 
@@ -1422,12 +1637,11 @@ function xuLyDatHang() {
     if (thoiGianGiaoThanhCongEl) {
         thoiGianGiaoThanhCongEl.innerText = estimatedDeliveryDate + " (" + estimatedDeliveryTime + ")";
     }
-    document.getElementById("thanhCongTongTien").innerText = dinhDangTien(ketQuaTien.tongThanhToan);
+    document.getElementById("thanhCongTongTien").innerText = dinhDangTien(serverVerifiedTotal);
 
     if (khungThanhToanChinh) khungThanhToanChinh.style.display = "none";
     if (khungDatHangThanhCong) khungDatHangThanhCong.style.display = "block";
 
-    // Cuộn lên đầu trang
     window.scrollTo({ top: 0, behavior: "smooth" });
 
     if (typeof showToast === "function") {

@@ -1,5 +1,8 @@
 <?php
 
+// Đồng bộ múi giờ Việt Nam (GMT+7) cho toàn bộ hệ thống PHP
+date_default_timezone_set('Asia/Ho_Chi_Minh');
+
 // Tự động nhận diện BASE_URL linh hoạt theo môi trường đang chạy (Laragon / Localhost / PHP server)
 $protocol = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? "https://" : "http://";
 $host = $_SERVER['HTTP_HOST'] ?? 'localhost';

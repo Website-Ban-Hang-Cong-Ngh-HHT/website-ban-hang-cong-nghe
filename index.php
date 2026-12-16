@@ -4,6 +4,15 @@
 header('Content-Type: text/html; charset=UTF-8');
 
 if (session_status() === PHP_SESSION_NONE) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'domain'   => '',
+        'secure'   => $isHttps,
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
     @session_start();
 }
 
@@ -26,8 +35,45 @@ spl_autoload_register(function ($class) {
 });
 
 // Điều hướng trang web
-if (($_GET['action'] ?? '') === 'place-order') {
+$currentAction = $_GET['action'] ?? '';
+if ($currentAction === 'place-order') {
     (new OrderController)->placeOrder();
+    exit;
+}
+if ($currentAction === 'update-order-status') {
+    (new OrderController)->updateStatus();
+    exit;
+}
+if ($currentAction === 'cancel-order') {
+    (new OrderController)->cancelOrder();
+    exit;
+}
+if ($currentAction === 'my-orders') {
+    (new OrderController)->myOrders();
+    exit;
+}
+if ($currentAction === 'admin-revenue-stats') {
+    (new OrderController)->revenueStats();
+    exit;
+}
+if ($currentAction === 'admin-coupons') {
+    (new CouponController)->index();
+    exit;
+}
+if ($currentAction === 'admin-coupon-save') {
+    (new CouponController)->save();
+    exit;
+}
+if ($currentAction === 'admin-coupon-toggle') {
+    (new CouponController)->toggle();
+    exit;
+}
+if ($currentAction === 'admin-coupon-delete') {
+    (new CouponController)->delete();
+    exit;
+}
+if ($currentAction === 'apply-coupon') {
+    (new CouponController)->apply();
     exit;
 }
 require_once './routes/index.php';

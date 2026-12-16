@@ -145,9 +145,9 @@ if (!is_admin()) {
                     </div>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2" style="width: 280px;">
                         <li><h6 class="dropdown-header text-uppercase fw-bold">Thông Báo Hệ Thống</h6></li>
-                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)"><i class="fa-solid fa-circle-check text-success me-2"></i>Có 1 đơn hàng mới vừa đặt</a></li>
-                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)"><i class="fa-solid fa-user-plus text-primary me-2"></i>1 khách hàng mới vừa đăng ký</a></li>
-                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)"><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Kho MacBook Pro M3 còn 15 chiếc</a></li>
+                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)" onclick="switchAdminTab('orders')"><i class="fa-solid fa-circle-check text-success me-2"></i>Xem danh sách đơn hàng mới</a></li>
+                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)" onclick="switchAdminTab('customers')"><i class="fa-solid fa-user-plus text-primary me-2"></i>Quản lý khách hàng đăng ký</a></li>
+                        <li><a class="dropdown-item py-2 small" href="javascript:void(0)" onclick="switchAdminTab('products')"><i class="fa-solid fa-triangle-exclamation text-warning me-2"></i>Kiểm tra tồn kho sản phẩm</a></li>
                     </ul>
                 </div>
 
@@ -202,9 +202,9 @@ if (!is_admin()) {
                                 <i class="fa-solid fa-sack-dollar"></i>
                             </div>
                             <div class="admin-kpi-info">
-                                <h4>548.900.000 ₫</h4>
-                                <p>Tổng Doanh Thu</p>
-                                <span class="admin-kpi-trend text-success"><i class="fa-solid fa-arrow-trend-up"></i> +12.5% so với tháng trước</span>
+                                <h4 id="kpiRevenueTotal">0 ₫</h4>
+                                <p>Tổng Doanh Thu (Đơn hợp lệ)</p>
+                                <span class="admin-kpi-trend text-success"><i class="fa-solid fa-arrow-trend-up"></i> Cập nhật theo thời gian thực</span>
                             </div>
                         </div>
                     </div>
@@ -215,9 +215,9 @@ if (!is_admin()) {
                                 <i class="fa-solid fa-receipt"></i>
                             </div>
                             <div class="admin-kpi-info">
-                                <h4>156 Đơn</h4>
+                                <h4 id="kpiOrderCount">0 Đơn</h4>
                                 <p>Tổng Đơn Hàng</p>
-                                <span class="admin-kpi-trend text-success"><i class="fa-solid fa-arrow-trend-up"></i> +8.2% tuần này</span>
+                                <span class="admin-kpi-trend text-success"><i class="fa-solid fa-arrow-trend-up"></i> Đồng bộ MySQL &amp; Hệ thống</span>
                             </div>
                         </div>
                     </div>
@@ -251,104 +251,181 @@ if (!is_admin()) {
 
                 <!-- Biểu đồ doanh thu & Thống kê trạng thái đơn hàng -->
                 <div class="row g-4 mb-4">
-                    <!-- Cột trái: Biểu đồ doanh thu 12 tháng -->
+                    <!-- Cột trái: Biểu đồ doanh thu thực tế từ MySQL (theo Ngày / Khoảng ngày / Tháng / Năm) -->
                     <div class="col-12 col-xl-8">
                         <div class="admin-chart-box h-100">
-                            <div class="d-flex justify-content-between align-items-center mb-3">
+                            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-3">
                                 <div>
                                     <h5 class="fw-bold mb-1 text-dark">
-                                        <i class="fa-solid fa-chart-simple text-primary me-2"></i>Biểu Đồ Doanh Thu 12 Tháng
+                                        <i class="fa-solid fa-chart-simple text-primary me-2"></i>Biểu Đồ Thống Kê Doanh Thu (MySQL)
                                     </h5>
-                                    <p class="text-muted small mb-0">Thống kê doanh số bán hàng công nghệ TECH STORE năm 2026</p>
+                                    <p class="text-muted small mb-0" id="revenueChartSubtitle">Dữ liệu thực tế từ cơ sở dữ liệu • Múi giờ Việt Nam (GMT+7)</p>
                                 </div>
-                                <span class="badge bg-primary px-3 py-2">Đơn vị: Triệu VNĐ</span>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="applyRevenuePreset('today')">Hôm nay</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="applyRevenuePreset('7days')">7 ngày</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="applyRevenuePreset('thisMonth')">Tháng này</button>
+                                    <button type="button" class="btn btn-outline-primary btn-sm py-1 px-2" onclick="applyRevenuePreset('thisYear')">Năm nay</button>
+                                </div>
                             </div>
 
-                            <!-- Biểu đồ cột CSS chuyên nghiệp -->
-                            <div class="chart-bars-wrapper">
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 45%;"><span class="chart-tooltip">T1: 240tr</span></div><span class="chart-label">T1</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 55%;"><span class="chart-tooltip">T2: 290tr</span></div><span class="chart-label">T2</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 65%;"><span class="chart-tooltip">T3: 350tr</span></div><span class="chart-label">T3</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 50%;"><span class="chart-tooltip">T4: 270tr</span></div><span class="chart-label">T4</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 70%;"><span class="chart-tooltip">T5: 380tr</span></div><span class="chart-label">T5</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 60%;"><span class="chart-tooltip">T6: 320tr</span></div><span class="chart-label">T6</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 80%;"><span class="chart-tooltip">T7: 430tr</span></div><span class="chart-label">T7</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 75%;"><span class="chart-tooltip">T8: 400tr</span></div><span class="chart-label">T8</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 90%;"><span class="chart-tooltip">T9: 490tr</span></div><span class="chart-label">T9</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 85%;"><span class="chart-tooltip">T10: 460tr</span></div><span class="chart-label">T10</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 95%; background: linear-gradient(180deg, #f59e0b, #ea580c);"><span class="chart-tooltip">T11: 548tr</span></div><span class="chart-label fw-bold text-dark">T11</span></div>
-                                <div class="chart-bar-item"><div class="chart-bar-fill" style="height: 60%; opacity: 0.5;"><span class="chart-tooltip">T12: Dự kiến</span></div><span class="chart-label">T12</span></div>
+                            <!-- Bộ lọc thời gian linh hoạt: 1 ngày / Khoảng ngày / Tháng / Năm -->
+                            <div class="revenue-filter-bar bg-light border rounded-3 p-2 p-md-3 mb-3">
+                                <div class="row g-2 align-items-end">
+                                    <div class="col-6 col-md-3">
+                                        <label for="revFilterMode" class="form-label small fw-semibold mb-1">Kiểu thống kê</label>
+                                        <select id="revFilterMode" class="form-select form-select-sm" onchange="onRevenueModeChange()">
+                                            <option value="range" selected>Khoảng ngày</option>
+                                            <option value="day">Theo 1 ngày</option>
+                                            <option value="month">Theo tháng</option>
+                                            <option value="year">Theo năm</option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Mode: Theo 1 ngày -->
+                                    <div class="col-6 col-md-4 d-none" id="revWrapDay">
+                                        <label for="revSingleDate" class="form-label small fw-semibold mb-1">Chọn ngày</label>
+                                        <input type="date" id="revSingleDate" class="form-control form-control-sm" value="<?= e(date('Y-m-d')) ?>" onchange="fetchAdminRevenueStats()">
+                                    </div>
+
+                                    <!-- Mode: Khoảng thời gian -->
+                                    <div class="col-6 col-md-3" id="revWrapRangeStart">
+                                        <label for="revStartDate" class="form-label small fw-semibold mb-1">Từ ngày</label>
+                                        <input type="date" id="revStartDate" class="form-control form-control-sm" value="<?= e(date('Y-m-d', strtotime('-6 days'))) ?>" onchange="fetchAdminRevenueStats()">
+                                    </div>
+                                    <div class="col-6 col-md-3" id="revWrapRangeEnd">
+                                        <label for="revEndDate" class="form-label small fw-semibold mb-1">Đến ngày</label>
+                                        <input type="date" id="revEndDate" class="form-control form-control-sm" value="<?= e(date('Y-m-d')) ?>" onchange="fetchAdminRevenueStats()">
+                                    </div>
+
+                                    <!-- Mode: Tháng & Năm -->
+                                    <div class="col-6 col-md-2 d-none" id="revWrapMonth">
+                                        <label for="revMonthSelect" class="form-label small fw-semibold mb-1">Tháng</label>
+                                        <select id="revMonthSelect" class="form-select form-select-sm" onchange="fetchAdminRevenueStats()">
+                                            <?php for ($m = 1; $m <= 12; $m++): ?>
+                                                <option value="<?= $m ?>" <?= ((int) date('n') === $m) ? 'selected' : '' ?>>Tháng <?= $m ?></option>
+                                            <?php endfor; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-6 col-md-2 d-none" id="revWrapYear">
+                                        <label for="revYearSelect" class="form-label small fw-semibold mb-1">Năm</label>
+                                        <select id="revYearSelect" class="form-select form-select-sm" onchange="fetchAdminRevenueStats()">
+                                            <?php $curY = (int) date('Y'); ?>
+                                            <option value="<?= $curY ?>" selected><?= $curY ?></option>
+                                            <option value="<?= $curY - 1 ?>"><?= $curY - 1 ?></option>
+                                        </select>
+                                    </div>
+
+                                    <!-- Quy tắc trạng thái tính doanh thu -->
+                                    <div class="col-12 col-md-3">
+                                        <label for="revStatusScope" class="form-label small fw-semibold mb-1">Đơn tính doanh thu</label>
+                                        <select id="revStatusScope" class="form-select form-select-sm" onchange="fetchAdminRevenueStats()">
+                                            <option value="valid" selected>Đơn hợp lệ (trừ Đã hủy)</option>
+                                            <option value="completed">Chỉ đơn Đã giao thành công</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div id="revenueFilterError" class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" role="alert"></div>
+                            </div>
+
+                            <!-- 3 chỉ số tổng hợp của kỳ đang chọn -->
+                            <div class="row g-2 mb-3">
+                                <div class="col-12 col-sm-4">
+                                    <div class="revenue-stat-pill">
+                                        <span class="small text-muted d-block">Tổng doanh thu kỳ lọc</span>
+                                        <strong class="fs-6 text-danger" id="revSummaryRevenue">0 ₫</strong>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <div class="revenue-stat-pill">
+                                        <span class="small text-muted d-block">Số đơn hợp lệ</span>
+                                        <strong class="fs-6 text-primary" id="revSummaryOrders">0 đơn</strong>
+                                    </div>
+                                </div>
+                                <div class="col-6 col-sm-4">
+                                    <div class="revenue-stat-pill">
+                                        <span class="small text-muted d-block">Sản phẩm đã bán</span>
+                                        <strong class="fs-6 text-success" id="revSummaryProducts">0 sản phẩm</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Biểu đồ cột động theo dữ liệu thực tế MySQL -->
+                            <div class="revenue-chart-scroll">
+                                <div class="chart-bars-wrapper revenue-bars-dynamic" id="revenueChartBars">
+                                    <div class="text-center text-muted small w-100 py-5">Đang tải dữ liệu doanh thu từ MySQL...</div>
+                                </div>
+                            </div>
+
+                            <!-- Bảng đối chiếu doanh thu chi tiết từng mốc thời gian -->
+                            <div class="mt-3">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="small fw-bold text-dark"><i class="fa-solid fa-table-list text-primary me-1"></i>Chi tiết doanh thu từng mốc (<span id="revPeriodBadge">--</span>)</span>
+                                    <span class="small text-muted" id="revSeriesCountBadge">0 mốc</span>
+                                </div>
+                                <div class="table-responsive border rounded" style="max-height: 200px; overflow-y: auto;">
+                                    <table class="table table-sm table-hover align-middle mb-0 small">
+                                        <thead class="table-light sticky-top">
+                                            <tr>
+                                                <th>Thời gian</th>
+                                                <th class="text-center">Số đơn</th>
+                                                <th class="text-center">SL sản phẩm</th>
+                                                <th class="text-end">Doanh thu</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="revenueBreakdownTableBody">
+                                            <tr><td colspan="4" class="text-center text-muted py-3">Đang tải...</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <!-- Cột phải: Thống kê trạng thái đơn hàng & Top bán chạy -->
+                    <!-- Cột phải: Thống kê trạng thái đơn hàng & Top bán chạy thực tế -->
                     <div class="col-12 col-xl-4">
                         <div class="admin-chart-box h-100">
                             <h5 class="fw-bold mb-3 text-dark">
                                 <i class="fa-solid fa-pie-chart text-success me-2"></i>Trạng Thái Đơn Hàng
                             </h5>
 
-                            <!-- Các tiến trình trạng thái đơn -->
+                            <!-- Các tiến trình trạng thái đơn (tính tự động theo đơn thực tế) -->
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Đã giao thành công (75%)</span>
-                                    <span class="text-success">117 đơn</span>
+                                    <span id="statCompletedLabel">Đã giao thành công (0%)</span>
+                                    <span class="text-success" id="statCompletedCount">0 đơn</span>
                                 </div>
                                 <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-success" style="width: 75%"></div>
+                                    <div class="progress-bar bg-success" id="statCompletedBar" style="width: 0%"></div>
                                 </div>
                             </div>
 
                             <div class="mb-3">
                                 <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Đang vận chuyển (15%)</span>
-                                    <span class="text-primary">24 đơn</span>
+                                    <span id="statShippingLabel">Đang giao / xử lý (0%)</span>
+                                    <span class="text-primary" id="statShippingCount">0 đơn</span>
                                 </div>
                                 <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-primary" style="width: 15%"></div>
+                                    <div class="progress-bar bg-primary" id="statShippingBar" style="width: 0%"></div>
                                 </div>
                             </div>
 
                             <div class="mb-4">
                                 <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Chờ xác nhận / xử lý (10%)</span>
-                                    <span class="text-warning">15 đơn</span>
+                                    <span id="statPendingLabel">Chờ xác nhận (0%)</span>
+                                    <span class="text-warning" id="statPendingCount">0 đơn</span>
                                 </div>
                                 <div class="progress" style="height: 8px;">
-                                    <div class="progress-bar bg-warning" style="width: 10%"></div>
+                                    <div class="progress-bar bg-warning" id="statPendingBar" style="width: 0%"></div>
                                 </div>
                             </div>
 
                             <hr>
 
-                            <!-- Top sản phẩm bán chạy -->
-                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-fire text-danger me-2"></i>Top Bán Chạy Nhất</h6>
-                            <div class="d-flex align-items-center gap-3 mb-2 pb-2 border-bottom">
-                                <span class="badge bg-danger rounded-circle p-2">1</span>
-                                <div class="flex-grow-1 small">
-                                    <div class="fw-bold text-dark">iPhone 16 Pro Max 256GB</div>
-                                    <span class="text-muted">Đã bán 48 chiếc</span>
-                                </div>
-                                <span class="fw-bold text-primary small">34.990.000 ₫</span>
-                            </div>
-
-                            <div class="d-flex align-items-center gap-3 mb-2 pb-2 border-bottom">
-                                <span class="badge bg-warning text-dark rounded-circle p-2">2</span>
-                                <div class="flex-grow-1 small">
-                                    <div class="fw-bold text-dark">MacBook Pro 14 M3 Pro</div>
-                                    <span class="text-muted">Đã bán 32 chiếc</span>
-                                </div>
-                                <span class="fw-bold text-primary small">46.990.000 ₫</span>
-                            </div>
-
-                            <div class="d-flex align-items-center gap-3">
-                                <span class="badge bg-info text-dark rounded-circle p-2">3</span>
-                                <div class="flex-grow-1 small">
-                                    <div class="fw-bold text-dark">AirPods Pro 2 USB-C</div>
-                                    <span class="text-muted">Đã bán 65 chiếc</span>
-                                </div>
-                                <span class="fw-bold text-primary small">5.490.000 ₫</span>
+                            <!-- Top sản phẩm bán chạy thực tế theo kỳ đang lọc -->
+                            <h6 class="fw-bold text-dark mb-3"><i class="fa-solid fa-fire text-danger me-2"></i>Top Bán Chạy (Theo Kỳ Lọc)</h6>
+                            <div id="dashboardTopProductsList">
+                                <div class="text-muted small py-2">Chưa có dữ liệu sản phẩm bán ra trong kỳ này.</div>
                             </div>
                         </div>
                     </div>
@@ -399,7 +476,7 @@ if (!is_admin()) {
                         <p class="text-muted small mb-0">Quản lý tập trung từng dòng sản phẩm với các biến thể Màu sắc, Dung lượng, SKU, Giá và Tồn kho</p>
                     </div>
                     <div class="mt-2 mt-sm-0">
-                        <button class="btn btn-primary btn-sm px-3 fw-bold" onclick="new bootstrap.Modal(document.getElementById('addProductModal')).show();">
+                        <button class="btn btn-primary btn-sm px-3 fw-bold" onclick="bootstrap.Modal.getOrCreateInstance(document.getElementById('addProductModal')).show();">
                             <i class="fa-solid fa-plus me-1"></i> Thêm Sản Phẩm Mới
                         </button>
                     </div>
@@ -456,7 +533,7 @@ if (!is_admin()) {
                         <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-shapes text-primary me-2"></i>Quản Lý Danh Mục</h4>
                         <p class="text-muted small mb-0">Phân loại các dòng sản phẩm công nghệ của cửa hàng</p>
                     </div>
-                    <button class="btn btn-primary btn-sm fw-bold" onclick="alert('Demo: Thêm danh mục mới')">
+                    <button class="btn btn-primary btn-sm fw-bold" onclick="adminAddCategory()">
                         <i class="fa-solid fa-plus me-1"></i> Thêm Danh Mục
                     </button>
                 </div>
@@ -474,47 +551,8 @@ if (!is_admin()) {
                                     <th class="text-end">Thao Tác</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>phone</code></td>
-                                    <td class="fw-bold">Điện thoại di động</td>
-                                    <td><i class="fa-solid fa-mobile-screen-button text-primary fs-5"></i></td>
-                                    <td><span class="badge bg-light text-dark border fw-bold">4 sản phẩm</span></td>
-                                    <td><span class="badge bg-success">Đang hoạt động</span></td>
-                                    <td class="text-end">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="alert('Sửa danh mục Điện thoại')"><i class="fa-solid fa-pen-to-square"></i></button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><code>laptop</code></td>
-                                    <td class="fw-bold">Máy tính Laptop</td>
-                                    <td><i class="fa-solid fa-laptop text-primary fs-5"></i></td>
-                                    <td><span class="badge bg-light text-dark border fw-bold">6 sản phẩm</span></td>
-                                    <td><span class="badge bg-success">Đang hoạt động</span></td>
-                                    <td class="text-end">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="alert('Sửa danh mục Laptop')"><i class="fa-solid fa-pen-to-square"></i></button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><code>tablet</code></td>
-                                    <td class="fw-bold">Máy tính bảng (iPad)</td>
-                                    <td><i class="fa-solid fa-tablet-screen-button text-primary fs-5"></i></td>
-                                    <td><span class="badge bg-light text-dark border fw-bold">2 sản phẩm</span></td>
-                                    <td><span class="badge bg-success">Đang hoạt động</span></td>
-                                    <td class="text-end">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="alert('Sửa danh mục Tablet')"><i class="fa-solid fa-pen-to-square"></i></button>
-                                    </td>
-                                </tr>
-                                <tr>
-                                    <td><code>accessory</code></td>
-                                    <td class="fw-bold">Phụ kiện & Âm thanh</td>
-                                    <td><i class="fa-solid fa-headphones text-primary fs-5"></i></td>
-                                    <td><span class="badge bg-light text-dark border fw-bold">4 sản phẩm</span></td>
-                                    <td><span class="badge bg-success">Đang hoạt động</span></td>
-                                    <td class="text-end">
-                                        <button class="btn btn-outline-primary btn-sm" onclick="alert('Sửa danh mục Phụ kiện')"><i class="fa-solid fa-pen-to-square"></i></button>
-                                    </td>
-                                </tr>
+                            <tbody id="adminCategoriesTableBody">
+                                <!-- Đổ dữ liệu danh mục động từ JS -->
                             </tbody>
                         </table>
                     </div>
@@ -530,7 +568,7 @@ if (!is_admin()) {
                         <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-cart-shopping text-primary me-2"></i>Quản Lý Đơn Hàng</h4>
                         <p class="text-muted small mb-0">Theo dõi trạng thái giao dịch và xử lý đơn hàng của khách hàng</p>
                     </div>
-                    <span class="badge bg-primary px-3 py-2">Tổng số: 6 đơn hàng mẫu</span>
+                    <span class="badge bg-primary px-3 py-2" id="adminOrdersTotalBadge">Tổng số: 0 đơn hàng</span>
                 </div>
 
                 <div class="admin-card-table">
@@ -547,8 +585,8 @@ if (!is_admin()) {
                                     <th>Dự Kiến Giao</th>
                                     <th>Giao Thực Tế</th>
                                     <th>Tổng Tiền</th>
-                                    <th>Trạng Thái</th>
-                                    <th class="text-end">Thao Tác</th>
+                                    <th>Trạng Thái Đơn Hàng</th>
+                                    <th class="text-end">Thao Tác Cập Nhật</th>
                                 </tr>
                             </thead>
                             <tbody id="adminAllOrdersTableBody">
@@ -650,16 +688,16 @@ if (!is_admin()) {
             </div>
 
             <!-- ===================================================== -->
-            <!-- TAB 7: QUẢN LÝ MÃ GIẢM GIÁ                             -->
+            <!-- TAB 7: QUẢN LÝ MÃ KHUYẾN MÃI (LƯU TRỰC TIẾP MYSQL)    -->
             <!-- ===================================================== -->
             <div class="admin-tab-pane" id="tab-coupons">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
                     <div>
-                        <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-ticket text-primary me-2"></i>Quản Lý Mã Giảm Giá</h4>
-                        <p class="text-muted small mb-0">Tạo mã khuyến mãi kích cầu mua sắm công nghệ</p>
+                        <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-ticket text-primary me-2"></i>Quản Lý Mã Khuyến Mãi</h4>
+                        <p class="text-muted small mb-0">Tạo và quản lý mã giảm giá lưu trực tiếp trong MySQL — khách hàng sử dụng ngay khi lưu</p>
                     </div>
-                    <button class="btn btn-primary btn-sm fw-bold" onclick="alert('Demo: Thêm mã giảm giá mới')">
-                        <i class="fa-solid fa-plus me-1"></i> Tạo Mã Mới
+                    <button class="btn btn-primary btn-sm fw-bold px-3" onclick="openCouponFormModal()">
+                        <i class="fa-solid fa-plus me-1"></i> Tạo Mã Khuyến Mãi Mới
                     </button>
                 </div>
 
@@ -668,39 +706,18 @@ if (!is_admin()) {
                         <table class="table admin-table-custom align-middle mb-0">
                             <thead>
                                 <tr>
-                                    <th>Mã Giảm Giá</th>
+                                    <th>Mã Khuyến Mãi</th>
                                     <th>Mô Tả</th>
-                                    <th>Mức Giảm</th>
+                                    <th>Loại &amp; Mức Giảm</th>
                                     <th>Đơn Tối Thiểu</th>
-                                    <th>Hạn Sử Dụng</th>
+                                    <th>Lượt Sử Dụng</th>
+                                    <th>Thời Gian Hiệu Lực</th>
                                     <th>Trạng Thái</th>
+                                    <th class="text-end">Thao Tác</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code class="fw-bold fs-6 text-primary">TECH10</code></td>
-                                    <td>Giảm 10% cho thành viên mới</td>
-                                    <td><span class="badge bg-danger">Giảm 10%</span></td>
-                                    <td>5.000.000 ₫</td>
-                                    <td>31/12/2026</td>
-                                    <td><span class="badge bg-success">Đang kích hoạt</span></td>
-                                </tr>
-                                <tr>
-                                    <td><code class="fw-bold fs-6 text-primary">SALE500K</code></td>
-                                    <td>Giảm 500K cho đơn Laptop</td>
-                                    <td><span class="badge bg-danger">Giảm 500.000 ₫</span></td>
-                                    <td>15.000.000 ₫</td>
-                                    <td>30/11/2026</td>
-                                    <td><span class="badge bg-success">Đang kích hoạt</span></td>
-                                </tr>
-                                <tr>
-                                    <td><code class="fw-bold fs-6 text-primary">FREESHIP</code></td>
-                                    <td>Miễn phí vận chuyển toàn quốc</td>
-                                    <td><span class="badge bg-info text-dark">Miễn phí ship</span></td>
-                                    <td>0 ₫</td>
-                                    <td>Không thời hạn</td>
-                                    <td><span class="badge bg-success">Đang kích hoạt</span></td>
-                                </tr>
+                            <tbody id="adminCouponsTableBody">
+                                <tr><td colspan="8" class="text-center py-4 text-muted">Đang tải danh sách mã khuyến mãi từ MySQL...</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -728,25 +745,8 @@ if (!is_admin()) {
                                     <th class="text-end">Kiểm Duyệt</th>
                                 </tr>
                             </thead>
-                            <tbody>
-                                <tr>
-                                    <td class="fw-bold">Nguyễn Văn An</td>
-                                    <td>iPhone 16 Pro Max</td>
-                                    <td><span class="text-warning"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span></td>
-                                    <td class="small">Máy dùng rất mượt, camera zoom cực kỳ sắc nét!</td>
-                                    <td class="small text-muted">Vừa xong</td>
-                                    <td><span class="badge bg-success">Đã duyệt</span></td>
-                                    <td class="text-end"><button class="btn btn-outline-danger btn-sm" onclick="alert('Đã ẩn bình luận!')"><i class="fa-solid fa-eye-slash"></i></button></td>
-                                </tr>
-                                <tr>
-                                    <td class="fw-bold">Trần Thị Bích</td>
-                                    <td>MacBook Pro 14 M3</td>
-                                    <td><span class="text-warning"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></span></td>
-                                    <td class="small">Lập trình và render video cực êm, pin dùng 2 ngày không hết.</td>
-                                    <td class="small text-muted">Hôm qua</td>
-                                    <td><span class="badge bg-success">Đã duyệt</span></td>
-                                    <td class="text-end"><button class="btn btn-outline-danger btn-sm" onclick="alert('Đã ẩn bình luận!')"><i class="fa-solid fa-eye-slash"></i></button></td>
-                                </tr>
+                            <tbody id="adminCommentsTableBody">
+                                <!-- Đổ dữ liệu bình luận động từ JS -->
                             </tbody>
                         </table>
                     </div>
@@ -757,63 +757,47 @@ if (!is_admin()) {
             <!-- TAB 9: DOANH THU & THỐNG KÊ CHI TIẾT                  -->
             <!-- ===================================================== -->
             <div class="admin-tab-pane" id="tab-analytics">
-                <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-chart-line text-primary me-2"></i>Báo Cáo Doanh Thu & Thống Kê</h4>
-                <p class="text-muted small mb-4">Chi tiết cơ cấu doanh số bán hàng theo từng nhóm sản phẩm</p>
+                <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 mb-4">
+                    <div>
+                        <h4 class="fw-bold text-dark mb-1"><i class="fa-solid fa-chart-line text-primary me-2"></i>Báo Cáo Doanh Thu &amp; Thống Kê</h4>
+                        <p class="text-muted small mb-0">Chi tiết cơ cấu doanh số bán hàng thực tế từ cơ sở dữ liệu MySQL</p>
+                    </div>
+                    <span class="badge bg-primary px-3 py-2" id="analyticsPeriodBadge">Đang tải kỳ thống kê...</span>
+                </div>
 
                 <div class="row g-4">
                     <div class="col-12 col-md-6">
-                        <div class="admin-chart-box">
+                        <div class="admin-chart-box h-100">
                             <h5 class="fw-bold text-dark mb-3">Tỷ Trọng Doanh Thu Theo Danh Mục</h5>
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Điện thoại di động (iPhone, Samsung)</span>
-                                    <span>52% (285.4tr)</span>
-                                </div>
-                                <div class="progress" style="height: 10px;"><div class="progress-bar bg-primary" style="width: 52%"></div></div>
-                            </div>
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Laptop (MacBook, ASUS, Dell)</span>
-                                    <span>33% (181.1tr)</span>
-                                </div>
-                                <div class="progress" style="height: 10px;"><div class="progress-bar bg-info text-dark" style="width: 33%"></div></div>
-                            </div>
-                            <div class="mb-3">
-                                <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Máy tính bảng (iPad Pro, iPad Air)</span>
-                                    <span>10% (54.8tr)</span>
-                                </div>
-                                <div class="progress" style="height: 10px;"><div class="progress-bar bg-warning" style="width: 10%"></div></div>
-                            </div>
-                            <div>
-                                <div class="d-flex justify-content-between small fw-bold mb-1">
-                                    <span>Phụ kiện (Tai nghe, Chuột & Phím)</span>
-                                    <span>5% (27.4tr)</span>
-                                </div>
-                                <div class="progress" style="height: 10px;"><div class="progress-bar bg-success" style="width: 5%"></div></div>
+                            <div id="analyticsCategoryBreakdown">
+                                <div class="text-muted small py-3">Đang tải dữ liệu từ MySQL...</div>
                             </div>
                         </div>
                     </div>
 
                     <div class="col-12 col-md-6">
-                        <div class="admin-chart-box">
-                            <h5 class="fw-bold text-dark mb-3">Tóm Tắt Tài Chính Tháng Này</h5>
-                            <ul class="list-group list-group-flush small">
+                        <div class="admin-chart-box h-100">
+                            <h5 class="fw-bold text-dark mb-3">Tóm Tắt Tài Chính Theo Kỳ Lọc</h5>
+                            <ul class="list-group list-group-flush small" id="analyticsFinanceSummary">
                                 <li class="list-group-item d-flex justify-content-between py-2">
-                                    <span>Doanh thu gộp:</span>
-                                    <strong class="text-primary">548.900.000 ₫</strong>
+                                    <span>Tổng doanh thu sản phẩm:</span>
+                                    <strong class="text-primary" id="analyticsGrossRevenue">0 ₫</strong>
+                                </li>
+                                <li class="list-group-item d-flex justify-content-between py-2">
+                                    <span>Tổng số đơn hàng hợp lệ:</span>
+                                    <strong id="analyticsValidOrders">0 đơn</strong>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between py-2">
                                     <span>Tổng số sản phẩm đã bán:</span>
-                                    <strong>184 thiết bị</strong>
+                                    <strong id="analyticsSoldUnits">0 thiết bị</strong>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between py-2">
                                     <span>Giá trị trung bình mỗi đơn:</span>
-                                    <strong>3.518.000 ₫</strong>
+                                    <strong id="analyticsAvgOrder">0 ₫</strong>
                                 </li>
                                 <li class="list-group-item d-flex justify-content-between py-2">
-                                    <span>Tỷ lệ hoàn trả:</span>
-                                    <strong class="text-success">0.8% (Rất thấp)</strong>
+                                    <span>Đơn hàng đã hủy (không tính doanh thu):</span>
+                                    <strong class="text-danger" id="analyticsCancelRate">0 đơn (0%)</strong>
                                 </li>
                             </ul>
                         </div>
@@ -829,24 +813,24 @@ if (!is_admin()) {
                 <p class="text-muted small mb-4">Cấu hình thông tin cửa hàng TECH STORE</p>
 
                 <div class="card border-0 shadow-sm rounded-3 p-4" style="max-width: 680px;">
-                    <form onsubmit="event.preventDefault(); alert('Đã lưu cấu hình hệ thống thành công!');">
+                    <form id="adminSettingsForm" onsubmit="saveAdminSystemSettings(event);">
                         <div class="mb-3">
                             <label class="form-label fw-bold small">Tên Cửa Hàng</label>
-                            <input type="text" class="form-control" value="TECH STORE - Thế Giới Công Nghệ Chính Hãng">
+                            <input type="text" class="form-control" id="settingStoreName" value="TECH STORE - Thế Giới Công Nghệ Chính Hãng" required>
                         </div>
                         <div class="row g-3 mb-3">
                             <div class="col-md-6">
                                 <label class="form-label fw-bold small">Số Hotline</label>
-                                <input type="text" class="form-control" value="1800 6868">
+                                <input type="text" class="form-control" id="settingHotline" value="1800 6868" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold small">Email Liên Hệ</label>
-                                <input type="email" class="form-control" value="contact@techstore.vn">
+                                <input type="email" class="form-control" id="settingEmail" value="contact@techstore.vn" required>
                             </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold small">Địa Chỉ Showroom Trụ Sở</label>
-                            <input type="text" class="form-control" value="Tòa nhà FPT Polytechnic, Phố Trịnh Văn Bô, Nam Từ Liêm, Hà Nội">
+                            <input type="text" class="form-control" id="settingAddress" value="Tòa nhà FPT Polytechnic, Phố Trịnh Văn Bô, Nam Từ Liêm, Hà Nội" required>
                         </div>
                         <button type="submit" class="btn btn-primary px-4 fw-bold">
                             <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Cấu Hình
@@ -1169,10 +1153,103 @@ if (!is_admin()) {
     </div>
 </div>
 
-<!-- Danh sách khách hàng thật từ MySQL (do HomeController truyền sang) -->
+<!-- ========================================================= -->
+<!-- MODAL 5: TẠO / CHỈNH SỬA MÃ KHUYẾN MÃI (MYSQL)            -->
+<!-- ========================================================= -->
+<div class="modal fade" id="couponFormModal" tabindex="-1" aria-labelledby="couponFormModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title fw-bold" id="couponFormModalLabel">
+                    <i class="fa-solid fa-ticket me-2"></i> Tạo Mã Khuyến Mãi Mới
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+
+            <form id="adminCouponForm" onsubmit="submitAdminCouponForm(event)">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="couponEditId" value="0">
+                    <div id="couponFormAlert" class="alert alert-danger py-2 small mb-3 d-none" role="alert"></div>
+
+                    <div class="row g-3">
+                        <div class="col-12 col-md-5">
+                            <label for="couponCodeInput" class="form-label small fw-semibold">Tên mã khuyến mãi <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control font-monospace text-uppercase" id="couponCodeInput" placeholder="VD: SALE10, GIAM500K" minlength="3" maxlength="50" required oninput="this.value = this.value.toUpperCase().replace(/[^A-Z0-9_-]/g, '')">
+                            <div class="form-text small">Chữ in hoa không dấu, số, dấu - hoặc _.</div>
+                        </div>
+
+                        <div class="col-12 col-md-7">
+                            <label for="couponDescInput" class="form-label small fw-semibold">Mô tả khuyến mãi</label>
+                            <input type="text" class="form-control" id="couponDescInput" placeholder="VD: Giảm 10% đơn từ 5 triệu dịp lễ..." maxlength="255">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="couponTypeSelect" class="form-label small fw-semibold">Loại giảm giá <span class="text-danger">*</span></label>
+                            <select class="form-select" id="couponTypeSelect" onchange="toggleCouponTypeFields()">
+                                <option value="fixed">Giảm số tiền cố định (VNĐ)</option>
+                                <option value="percent">Giảm theo phần trăm (%)</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="couponValueInput" class="form-label small fw-semibold" id="couponValueLabel">Giá trị giảm (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="couponValueInput" min="1" required placeholder="VD: 500000">
+                        </div>
+
+                        <div class="col-12 col-md-4 d-none" id="couponMaxDiscountWrap">
+                            <label for="couponMaxDiscountInput" class="form-label small fw-semibold">Giảm tối đa (VNĐ)</label>
+                            <input type="number" class="form-control" id="couponMaxDiscountInput" min="1" placeholder="Để trống = không giới hạn">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="couponMinOrderInput" class="form-label small fw-semibold">Đơn hàng tối thiểu (VNĐ)</label>
+                            <input type="number" class="form-control" id="couponMinOrderInput" min="0" value="0">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="couponMaxUsesInput" class="form-label small fw-semibold">Số lượt sử dụng tối đa</label>
+                            <input type="number" class="form-control" id="couponMaxUsesInput" min="1" placeholder="Để trống = không giới hạn">
+                        </div>
+
+                        <div class="col-12 col-md-4">
+                            <label for="couponActiveSelect" class="form-label small fw-semibold">Trạng thái <span class="text-danger">*</span></label>
+                            <select class="form-select" id="couponActiveSelect">
+                                <option value="1" selected>Đang hoạt động (dùng ngay)</option>
+                                <option value="0">Ngừng hoạt động</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="couponStartDateInput" class="form-label small fw-semibold">Ngày giờ bắt đầu <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="couponStartDateInput" required>
+                        </div>
+
+                        <div class="col-12 col-md-6">
+                            <label for="couponEndDateInput" class="form-label small fw-semibold">Ngày giờ kết thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" class="form-control" id="couponEndDateInput" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer bg-light py-2">
+                    <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary px-4 fw-bold" id="btnSaveCoupon">
+                        <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Mã Khuyến Mãi
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Danh sách khách hàng & đơn hàng thật từ MySQL (do HomeController truyền sang) -->
 <script>
     window.ADMIN_CUSTOMERS = <?= json_encode(
         $customers ?? [],
+        JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    ) ?: '[]' ?>;
+    window.ADMIN_ORDERS = <?= json_encode(
+        $dbOrders ?? [],
         JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
     ) ?: '[]' ?>;
 </script>
@@ -1181,6 +1258,58 @@ if (!is_admin()) {
 <!-- SCRIPT ĐIỀU KHIỂN RIÊNG CHO TRANG ADMIN                    -->
 <!-- ========================================================= -->
 <script>
+// Helper chống XSS cho toàn bộ bảng/modal trong trang Admin
+function adminEsc(value) {
+    if (typeof escapeHtml === 'function') return escapeHtml(value);
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    })[ch]);
+}
+
+// Hợp nhất đơn hàng từ MySQL (window.ADMIN_ORDERS) và localStorage (ưu tiên trạng thái từ MySQL)
+function getMergedAdminOrders() {
+    const localOrders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const dbOrders = Array.isArray(window.ADMIN_ORDERS) ? window.ADMIN_ORDERS : [];
+    const map = new Map();
+
+    dbOrders.forEach(o => {
+        if (o && o.id) map.set(String(o.id), { ...o });
+    });
+    localOrders.forEach(o => {
+        if (!o || !o.id) return;
+        const key = String(o.id);
+        if (map.has(key)) {
+            const dbItem = map.get(key);
+            // Giữ metadata vận chuyển/lịch sử từ localStorage nhưng ưu tiên trạng thái thật trong MySQL
+            map.set(key, { ...o, status: dbItem.status, statusText: dbItem.statusText, source: 'mysql' });
+        } else {
+            map.set(key, { ...o });
+        }
+    });
+
+    return Array.from(map.values());
+}
+
+function saveAdminOrderUpdate(updatedOrder) {
+    const localOrders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const idx = localOrders.findIndex(o => String(o.id) === String(updatedOrder.id));
+    if (idx > -1) {
+        localOrders[idx] = updatedOrder;
+    } else {
+        localOrders.unshift(updatedOrder);
+    }
+    if (typeof saveStoredOrders === 'function') {
+        saveStoredOrders(localOrders);
+    }
+    if (Array.isArray(window.ADMIN_ORDERS)) {
+        const dbIdx = window.ADMIN_ORDERS.findIndex(o => String(o.id) === String(updatedOrder.id));
+        if (dbIdx > -1) {
+            window.ADMIN_ORDERS[dbIdx].status = updatedOrder.status;
+            window.ADMIN_ORDERS[dbIdx].statusText = updatedOrder.statusText;
+        }
+    }
+}
+
 document.addEventListener('DOMContentLoaded', () => {
     // 1. Kiểm tra lại quyền Admin (nếu chưa đăng nhập sẽ lập tức bị chặn)
     const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
@@ -1206,10 +1335,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (accUser) accUser.innerText = user.username || 'admin';
     if (todayEl) todayEl.innerText = new Date().toLocaleDateString('vi-VN');
 
-    // 3. Khởi tạo dữ liệu các bảng
+    // 3. Khởi tạo dữ liệu toàn bộ các bảng, biểu đồ doanh thu MySQL & cấu hình
     renderAdminProductTable();
+    renderAdminCategoriesData();
     renderAdminOrdersData();
     renderAdminCustomersData();
+    renderAdminCouponsData();
+    renderAdminCommentsData();
+    loadAdminSystemSettings();
+    onRevenueModeChange();
 });
 
 // Hàm chuyển đổi các Tab trên Sidebar
@@ -1277,21 +1411,27 @@ function renderAdminProductTable(filterList) {
             ? '<span class="badge bg-secondary">Tạm ngừng</span>' 
             : '<span class="badge bg-success">Đang bán</span>';
 
+        const safeProdName = adminEsc(product.name);
+        const safeBrand = adminEsc(product.brand || 'Chính hãng');
+        const safeCatName = adminEsc(product.categoryName);
+        const safeImage = adminEsc(product.image);
+        const jsSafeProdName = String(product.name || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
         return `
             <tr>
-                <td class="ps-3 fw-bold text-muted">#${product.id}</td>
+                <td class="ps-3 fw-bold text-muted">#${Number(product.id)}</td>
                 <td>
-                    <img src="${product.image}" 
-                         alt="${product.name}" 
+                    <img src="${safeImage}" 
+                         alt="${safeProdName}" 
                          class="rounded border p-1" 
                          style="width: 48px; height: 48px; object-fit: contain;"
-                         onerror="handleImageError(this, '${product.name.replace(/'/g, "\\'")}')">
+                         onerror="handleImageError(this, '${jsSafeProdName}')">
                 </td>
                 <td>
-                    <div class="fw-bold text-dark">${product.name}</div>
-                    <span class="badge bg-light text-secondary border small">${product.brand || 'Chính hãng'}</span>
+                    <div class="fw-bold text-dark">${safeProdName}</div>
+                    <span class="badge bg-light text-secondary border small">${safeBrand}</span>
                 </td>
-                <td><span class="badge bg-light text-dark border">${product.categoryName}</span></td>
+                <td><span class="badge bg-light text-dark border">${safeCatName}</span></td>
                 <td>${priceText}</td>
                 <td>
                     <span class="badge ${totalStock > 0 ? 'bg-light text-dark border' : 'bg-danger'} fw-bold">
@@ -1300,26 +1440,26 @@ function renderAdminProductTable(filterList) {
                 </td>
                 <td>
                     <!-- Nút xem và quản lý các biến thể của sản phẩm -->
-                    <button class="btn btn-sm btn-outline-info fw-semibold py-1 px-2" onclick="openVariantsManagerModal(${product.id})" title="Xem chi tiết các phiên bản">
+                    <button class="btn btn-sm btn-outline-info fw-semibold py-1 px-2" onclick="openVariantsManagerModal(${Number(product.id)})" title="Xem chi tiết các phiên bản">
                         <i class="fa-solid fa-layer-group me-1"></i> ${variantCount} phiên bản
                     </button>
                 </td>
                 <td>${statusBadge}</td>
                 <td class="text-end pe-3 text-nowrap">
                     <!-- Nút xem chi tiết và thử chọn phiên bản -->
-                    <button class="btn btn-outline-secondary btn-sm me-1" onclick="showProductDetail(${product.id})" title="Xem trước giao diện chọn mua">
+                    <button class="btn btn-outline-secondary btn-sm me-1" onclick="showProductDetail(${Number(product.id)})" title="Xem trước giao diện chọn mua">
                         <i class="fa-regular fa-eye"></i>
                     </button>
                     <!-- Nút Quản lý Biến thể -->
-                    <button class="btn btn-info btn-sm text-white me-1 fw-semibold" onclick="openVariantsManagerModal(${product.id})" title="Quản lý biến thể (Màu, Dung lượng, Giá, Kho)">
+                    <button class="btn btn-info btn-sm text-white me-1 fw-semibold" onclick="openVariantsManagerModal(${Number(product.id)})" title="Quản lý biến thể (Màu, Dung lượng, Giá, Kho)">
                         <i class="fa-solid fa-sliders me-1"></i> Biến thể
                     </button>
                     <!-- Nút SỬA thông tin chung -->
-                    <button class="btn btn-primary btn-sm me-1 fw-semibold" onclick="openEditProductModal(${product.id})" title="Sửa thông tin sản phẩm">
+                    <button class="btn btn-primary btn-sm me-1 fw-semibold" onclick="openEditProductModal(${Number(product.id)})" title="Sửa thông tin sản phẩm">
                         <i class="fa-solid fa-pen-to-square me-1"></i> Sửa
                     </button>
                     <!-- Nút XÓA -->
-                    <button class="btn btn-outline-danger btn-sm" onclick="deleteProduct(${product.id})" title="Xóa">
+                    <button class="btn btn-outline-danger btn-sm" onclick="deleteProduct(${Number(product.id)})" title="Xóa">
                         <i class="fa-regular fa-trash-can"></i>
                     </button>
                 </td>
@@ -1341,9 +1481,9 @@ function filterAdminProducts() {
 
     if (keyword) {
         result = result.filter(p => 
-            p.name.toLowerCase().includes(keyword) || 
+            (p.name || '').toLowerCase().includes(keyword) || 
             (p.brand && p.brand.toLowerCase().includes(keyword)) ||
-            p.description.toLowerCase().includes(keyword)
+            (p.description || '').toLowerCase().includes(keyword)
         );
     }
 
@@ -1386,19 +1526,58 @@ function chuyenSangDMY(ymdString) {
     return ymdString;
 }
 
-// Render dữ liệu Đơn hàng (Đồng bộ với các đơn đặt hàng mới từ khách hàng)
+// Render dữ liệu Đơn hàng (Đồng bộ MySQL + localStorage & cập nhật KPI Dashboard theo thời gian thực)
 function renderAdminOrdersData() {
-    const orders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const orders = getMergedAdminOrders();
 
-    // Helper tạo badge trạng thái
+    // Cập nhật badge số đơn (KPI Doanh thu & Tổng đơn lấy trực tiếp từ MySQL qua fetchAdminRevenueStats)
+    const ordersBadgeEl = document.getElementById('adminOrdersTotalBadge');
+    if (ordersBadgeEl) ordersBadgeEl.innerText = `Tổng số: ${orders.length} đơn hàng`;
+
+    const totalCount = orders.length || 1;
+    const completedCnt = orders.filter(o => o.status === 'completed').length;
+    const inProgressCnt = orders.filter(o => ['confirmed', 'processing', 'shipping'].includes(o.status)).length;
+    const pendingCnt = orders.filter(o => o.status === 'pending').length;
+    const completedPct = Math.round((completedCnt / totalCount) * 100);
+    const inProgressPct = Math.round((inProgressCnt / totalCount) * 100);
+    const pendingPct = Math.round((pendingCnt / totalCount) * 100);
+
+    const setStat = (lblId, cntId, barId, label, pct, cnt) => {
+        const l = document.getElementById(lblId);
+        const c = document.getElementById(cntId);
+        const b = document.getElementById(barId);
+        if (l) l.innerText = `${label} (${pct}%)`;
+        if (c) c.innerText = `${cnt} đơn`;
+        if (b) b.style.width = `${pct}%`;
+    };
+    setStat('statCompletedLabel', 'statCompletedCount', 'statCompletedBar', 'Đã giao thành công', completedPct, completedCnt);
+    setStat('statShippingLabel', 'statShippingCount', 'statShippingBar', 'Đang giao / xử lý', inProgressPct, inProgressCnt);
+    setStat('statPendingLabel', 'statPendingCount', 'statPendingBar', 'Chờ xác nhận', pendingPct, pendingCnt);
+
+    // Helper tạo badge trạng thái dễ phân biệt
     function taoBadgeTrangThai(status, text) {
         let badgeClass = 'bg-warning text-dark';
-        if (status === 'completed') badgeClass = 'bg-success';
-        else if (status === 'shipping') badgeClass = 'bg-primary';
-        else if (status === 'processing') badgeClass = 'bg-info text-dark';
-        else if (status === 'confirmed') badgeClass = 'bg-primary';
-        else if (status === 'cancelled') badgeClass = 'bg-secondary';
-        return `<span class="badge ${badgeClass}">${text || status}</span>`;
+        let label = text || status;
+        if (status === 'pending') {
+            badgeClass = 'bg-warning text-dark';
+            label = 'Chờ xác nhận';
+        } else if (status === 'confirmed') {
+            badgeClass = 'bg-info text-dark';
+            label = 'Đã xác nhận';
+        } else if (status === 'processing') {
+            badgeClass = 'bg-primary text-white';
+            label = 'Đang chuẩn bị hàng';
+        } else if (status === 'shipping') {
+            badgeClass = 'bg-warning-subtle text-warning-emphasis border border-warning fw-bold';
+            label = 'Đang giao hàng';
+        } else if (status === 'completed') {
+            badgeClass = 'bg-success text-white';
+            label = 'Đã giao thành công';
+        } else if (status === 'cancelled') {
+            badgeClass = 'bg-danger text-white';
+            label = 'Đã hủy';
+        }
+        return `<span class="badge ${badgeClass}">${adminEsc(label)}</span>`;
     }
 
     // Helper tạo badge vận chuyển
@@ -1416,21 +1595,22 @@ function renderAdminOrdersData() {
             const shipBadge = taoBadgeVanChuyen(order.shippingMethod);
             const statusBadge = taoBadgeTrangThai(order.status, order.statusText);
             const estDelivery = order.estimatedDeliveryDate 
-                ? `<span class="small fw-semibold text-dark">${order.estimatedDeliveryDate}</span><br><span class="badge bg-light text-muted border">${order.estimatedDeliveryTime || 'Trong ngày'}</span>` 
+                ? `<span class="small fw-semibold text-dark">${adminEsc(order.estimatedDeliveryDate)}</span><br><span class="badge bg-light text-muted border">${adminEsc(order.estimatedDeliveryTime || 'Trong ngày')}</span>` 
                 : '<span class="small text-muted">Trong ngày</span>';
+            const jsOrderId = String(order.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
             return `
                 <tr>
-                    <td class="fw-bold text-primary">#${order.id}</td>
-                    <td class="fw-bold">${order.customer}</td>
+                    <td class="fw-bold text-primary">#${adminEsc(order.id)}</td>
+                    <td class="fw-bold">${adminEsc(order.customer)}</td>
                     <td>${shipBadge}</td>
-                    <td class="small text-truncate" style="max-width: 200px;" title="${order.productSummary}">${order.productSummary}</td>
-                    <td class="small text-muted">${order.date || (order.orderDate + ' ' + order.orderTime)}</td>
+                    <td class="small text-truncate" style="max-width: 200px;" title="${adminEsc(order.productSummary)}">${adminEsc(order.productSummary)}</td>
+                    <td class="small text-muted">${adminEsc(order.date || ((order.orderDate || '') + ' ' + (order.orderTime || '')))}</td>
                     <td>${estDelivery}</td>
                     <td class="fw-bold text-danger">${formatCurrency(order.total)}</td>
                     <td>${statusBadge}</td>
                     <td class="text-end">
-                        <button class="btn btn-primary btn-sm py-1 px-2" onclick="openAdminOrderDetailModal('${order.id}')" title="Xem chi tiết & Vận chuyển">
+                        <button class="btn btn-primary btn-sm py-1 px-2" onclick="openAdminOrderDetailModal('${jsOrderId}')" title="Xem chi tiết & Vận chuyển">
                             <i class="fa-solid fa-eye me-1"></i> Xem
                         </button>
                     </td>
@@ -1446,32 +1626,70 @@ function renderAdminOrdersData() {
             const shipBadge = taoBadgeVanChuyen(order.shippingMethod);
             const statusBadge = taoBadgeTrangThai(order.status, order.statusText);
             const estDelivery = order.estimatedDeliveryDate 
-                ? `<span class="small fw-semibold text-dark">${order.estimatedDeliveryDate}</span><br><span class="badge bg-light text-muted border">${order.estimatedDeliveryTime || 'Trong ngày'}</span>` 
+                ? `<span class="small fw-semibold text-dark">${adminEsc(order.estimatedDeliveryDate)}</span><br><span class="badge bg-light text-muted border">${adminEsc(order.estimatedDeliveryTime || 'Trong ngày')}</span>` 
                 : '<span class="small text-muted">Trong ngày</span>';
 
             const actualDelivery = order.actualDeliveryTime 
-                ? `<span class="small text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>${order.actualDeliveryTime}</span>` 
+                ? `<span class="small text-success fw-bold"><i class="fa-solid fa-circle-check me-1"></i>${adminEsc(order.actualDeliveryTime)}</span>` 
                 : '<span class="small text-muted">Chưa giao</span>';
 
             const cancelReasonHint = (order.status === 'cancelled' && order.cancelReason) 
-                ? `<br><span class="text-danger small fst-italic" title="${order.cancelReason}">Lý do: ${order.cancelReason}</span>` 
+                ? `<br><span class="text-danger small fst-italic" title="${adminEsc(order.cancelReason)}">Lý do: ${adminEsc(order.cancelReason)}</span>` 
                 : '';
+
+            const updatedHint = order.statusUpdatedAt
+                ? `<br><span class="text-muted" style="font-size: 0.72rem;">Cập nhật: ${adminEsc(order.statusUpdatedAt)}</span>`
+                : '';
+
+            const jsOrderId = String(order.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
+            // Nút thao tác cập nhật trạng thái tuần tự 1 chiều trực tiếp trên bảng
+            const nextStatusLabelMap = {
+                pending: 'Đã xác nhận',
+                confirmed: 'Đang chuẩn bị hàng',
+                processing: 'Đang giao hàng',
+                shipping: 'Đã giao thành công'
+            };
+
+            let actionUpdateHtml = '';
+            if (order.status === 'completed') {
+                actionUpdateHtml = `
+                    <span class="badge bg-success-subtle text-success border border-success px-2 py-1 me-1">
+                        <i class="fa-solid fa-lock me-1"></i>Đã hoàn tất
+                    </span>
+                `;
+            } else if (order.status === 'cancelled') {
+                actionUpdateHtml = `
+                    <span class="badge bg-danger-subtle text-danger border border-danger px-2 py-1 me-1">
+                        <i class="fa-solid fa-ban me-1"></i>Đã hủy
+                    </span>
+                `;
+            } else if (nextStatusLabelMap[order.status]) {
+                actionUpdateHtml = `
+                    <button type="button" class="btn btn-success btn-sm me-1 fw-semibold text-nowrap"
+                            onclick="adminChuyenTrangThaiTiepTheo('${jsOrderId}')"
+                            title="Chuyển sang trạng thái kế tiếp: ${nextStatusLabelMap[order.status]}">
+                        <i class="fa-solid fa-arrow-right me-1"></i>Cập nhật trạng thái
+                    </button>
+                `;
+            }
 
             return `
                 <tr>
-                    <td class="fw-bold text-primary">#${order.id}</td>
-                    <td class="fw-bold">${order.customer}</td>
-                    <td>${order.phone}</td>
+                    <td class="fw-bold text-primary">#${adminEsc(order.id)}</td>
+                    <td class="fw-bold">${adminEsc(order.customer)}</td>
+                    <td>${adminEsc(order.phone)}</td>
                     <td>${shipBadge}</td>
-                    <td class="small text-truncate" style="max-width: 220px;" title="${order.productSummary}">${order.productSummary}</td>
-                    <td class="small text-muted">${order.date || (order.orderDate + ' ' + order.orderTime)}</td>
+                    <td class="small text-truncate" style="max-width: 190px;" title="${adminEsc(order.productSummary)}">${adminEsc(order.productSummary)}</td>
+                    <td class="small text-muted">${adminEsc(order.date || ((order.orderDate || '') + ' ' + (order.orderTime || '')))}</td>
                     <td>${estDelivery}</td>
                     <td>${actualDelivery}</td>
-                    <td class="fw-bold text-danger">${formatCurrency(order.total)}</td>
-                    <td>${statusBadge}${cancelReasonHint}</td>
-                    <td class="text-end">
-                        <button class="btn btn-primary btn-sm me-1 fw-semibold" onclick="openAdminOrderDetailModal('${order.id}')" title="Chi tiết đơn hàng & Vận chuyển">
-                            <i class="fa-solid fa-truck-fast me-1"></i> Xử lý
+                    <td class="fw-bold text-danger text-nowrap">${formatCurrency(order.total)}</td>
+                    <td>${statusBadge}${updatedHint}${cancelReasonHint}</td>
+                    <td class="text-end text-nowrap">
+                        ${actionUpdateHtml}
+                        <button class="btn btn-outline-primary btn-sm fw-semibold" onclick="openAdminOrderDetailModal('${jsOrderId}')" title="Xem chi tiết, hủy đơn & đổi giờ giao">
+                            <i class="fa-solid fa-eye"></i>
                         </button>
                     </td>
                 </tr>
@@ -1487,7 +1705,7 @@ function openAdminOrderDetailModal(orderId) {
         return;
     }
 
-    const orders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const orders = getMergedAdminOrders();
     const order = orders.find(o => String(o.id) === String(orderId));
     if (!order) {
         alert('Không tìm thấy đơn hàng #' + orderId);
@@ -1505,36 +1723,41 @@ function openAdminOrderDetailModal(orderId) {
         ? '<span class="badge bg-warning text-dark border px-2 py-1"><i class="fa-solid fa-bolt me-1"></i> Giao hỏa tốc (50.000 ₫)</span>' 
         : '<span class="badge bg-info text-dark border px-2 py-1"><i class="fa-solid fa-truck me-1"></i> Giao thường (30.000 ₫)</span>';
 
+    const jsOrderId = String(order.id || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+
     // Bảng sản phẩm chi tiết
     const itemsHtml = (order.items && order.items.length > 0) ? order.items.map(item => {
         const product = (typeof PRODUCTS !== 'undefined' ? PRODUCTS : []).find(p => p.name === item.name || (p.variants || []).some(v => v.sku === item.sku));
         const variant = product && (product.variants || []).find(v => v.sku === item.sku);
         const image = item.image || (variant && variant.image) || (product && product.image) || '';
-        const variantText = (item.color || item.storage) ? `(${item.color || ''} - ${item.storage || ''})` : '';
+        const variantText = (item.color || item.storage) ? `(${adminEsc(item.color || '')} - ${adminEsc(item.storage || '')})` : '';
 
         return `
             <tr>
                 <td style="width: 50px;">
-                    <img src="${image}" alt="${item.name}" class="rounded border p-1" style="width: 44px; height: 44px; object-fit: contain;" onerror="this.style.display='none'">
+                    <img src="${adminEsc(image)}" alt="${adminEsc(item.name)}" class="rounded border p-1" style="width: 44px; height: 44px; object-fit: contain;" onerror="this.style.display='none'">
                 </td>
                 <td>
-                    <div class="fw-bold text-dark small">${item.name}</div>
+                    <div class="fw-bold text-dark small">${adminEsc(item.name)}</div>
                     <div class="text-muted small">${variantText}</div>
                 </td>
-                <td class="text-center small">x${item.quantity || 1}</td>
+                <td class="text-center small">x${Number(item.quantity) || 1}</td>
                 <td class="text-end small">${formatCurrency(item.price || 0)}</td>
                 <td class="text-end small fw-bold text-danger">${formatCurrency((item.price || 0) * (item.quantity || 1))}</td>
             </tr>
         `;
-    }).join('') : `<tr><td colspan="5" class="text-center py-2 text-muted">${order.productSummary || 'Không có chi tiết'}</td></tr>`;
+    }).join('') : `<tr><td colspan="5" class="text-center py-2 text-muted">${adminEsc(order.productSummary || 'Không có chi tiết')}</td></tr>`;
 
     // Phần Form cập nhật thời gian giao hàng
     let deliveryUpdateFormHtml = '';
-    if (order.status === 'completed') {
+    if (order.status === 'completed' || order.status === 'cancelled') {
+        const lockReason = order.status === 'completed'
+            ? '<strong>Đơn hàng đã giao thành công.</strong> Không cho phép chỉnh sửa thời gian giao của đơn hàng đã hoàn tất.'
+            : '<strong>Đơn hàng đã bị hủy.</strong> Không cho phép chỉnh sửa thời gian giao của đơn hàng đã hủy.';
         deliveryUpdateFormHtml = `
             <div class="alert alert-secondary py-3 small mb-0 rounded-3">
                 <i class="fa-solid fa-lock me-2 text-secondary fs-5 align-middle"></i>
-                <strong>Đơn hàng đã giao thành công.</strong> Không cho phép chỉnh sửa thời gian giao của đơn hàng đã hoàn tất.
+                ${lockReason}
             </div>
         `;
     } else {
@@ -1556,14 +1779,14 @@ function openAdminOrderDetailModal(orderId) {
                 <div class="row g-2 align-items-end mb-2">
                     <div class="col-12 col-sm-4">
                         <label class="form-label small fw-semibold mb-1">Ngày giao mới <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control form-control-sm" id="adminNewDeliveryDate" value="${currentDateValue}" required>
+                        <input type="date" class="form-control form-control-sm" id="adminNewDeliveryDate" value="${adminEsc(currentDateValue)}" required>
                     </div>
                     <div class="col-12 col-sm-4">
                         <label class="form-label small fw-semibold mb-1">Khung giờ giao mới <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control form-control-sm" id="adminNewDeliveryTime" value="${currentTimeValue}" placeholder="Ví dụ: Trước 18:00 hoặc 15:30" required>
+                        <input type="text" class="form-control form-control-sm" id="adminNewDeliveryTime" value="${adminEsc(currentTimeValue)}" placeholder="Ví dụ: Trước 18:00 hoặc 15:30" required>
                     </div>
                     <div class="col-12 col-sm-4">
-                        <button type="button" class="btn btn-warning btn-sm w-100 fw-bold py-1" onclick="adminLuuThoiGianGiao('${order.id}')">
+                        <button type="button" class="btn btn-warning btn-sm w-100 fw-bold py-1" onclick="adminLuuThoiGianGiao('${jsOrderId}')">
                             <i class="fa-solid fa-floppy-disk me-1"></i> Lưu Thời Gian Giao Mới
                         </button>
                     </div>
@@ -1599,10 +1822,10 @@ function openAdminOrderDetailModal(orderId) {
                             ${order.deliveryHistory.map((h, idx) => `
                                 <tr>
                                     <td class="fw-bold text-muted">${idx + 1}</td>
-                                    <td><span class="text-secondary">${h.oldDate || ''} (${h.oldTime || ''})</span></td>
-                                    <td><strong class="text-danger">${h.newDate || ''} (${h.newTime || ''})</strong></td>
-                                    <td><span class="fw-semibold text-dark">${h.reason || 'Điều chỉnh lịch giao'}</span></td>
-                                    <td class="text-muted">${h.changedAt || ''}</td>
+                                    <td><span class="text-secondary">${adminEsc(h.oldDate || '')} (${adminEsc(h.oldTime || '')})</span></td>
+                                    <td><strong class="text-danger">${adminEsc(h.newDate || '')} (${adminEsc(h.newTime || '')})</strong></td>
+                                    <td><span class="fw-semibold text-dark">${adminEsc(h.reason || 'Điều chỉnh lịch giao')}</span></td>
+                                    <td class="text-muted">${adminEsc(h.changedAt || '')}</td>
                                 </tr>
                             `).join('')}
                         </tbody>
@@ -1619,8 +1842,8 @@ function openAdminOrderDetailModal(orderId) {
                 <div class="alert alert-danger py-2 px-3 small mb-0 rounded-3">
                     <i class="fa-solid fa-ban me-1 text-danger fs-6 align-middle"></i>
                     <strong>ĐƠN HÀNG ĐÃ BỊ HỦY</strong>
-                    ${order.cancelReason ? `<div class="mt-1"><strong>Lý do hủy:</strong> ${order.cancelReason}</div>` : ''}
-                    ${order.cancelledAt ? `<div class="text-muted"><strong>Thời điểm hủy:</strong> ${order.cancelledAt}</div>` : ''}
+                    ${order.cancelReason ? `<div class="mt-1"><strong>Lý do hủy:</strong> ${adminEsc(order.cancelReason)}</div>` : ''}
+                    ${order.cancelledAt ? `<div class="text-muted"><strong>Thời điểm hủy:</strong> ${adminEsc(order.cancelledAt)}</div>` : ''}
                 </div>
             </div>
         `;
@@ -1637,19 +1860,19 @@ function openAdminOrderDetailModal(orderId) {
                     </h6>
                     <div class="row g-2 small">
                         <div class="col-4 text-muted">Họ và tên:</div>
-                        <div class="col-8 fw-bold text-dark">${order.customer || '---'}</div>
+                        <div class="col-8 fw-bold text-dark">${adminEsc(order.customer || '---')}</div>
 
                         <div class="col-4 text-muted">Số điện thoại:</div>
-                        <div class="col-8 text-primary font-monospace fw-bold">${order.phone || '---'}</div>
+                        <div class="col-8 text-primary font-monospace fw-bold">${adminEsc(order.phone || '---')}</div>
 
                         <div class="col-4 text-muted">Địa chỉ nhận hàng:</div>
-                        <div class="col-8 text-dark">${order.address || '---'}</div>
+                        <div class="col-8 text-dark">${adminEsc(order.address || '---')}</div>
 
                         <div class="col-4 text-muted">Phương thức TT:</div>
-                        <div class="col-8 text-dark">${order.paymentMethod || 'COD'}</div>
+                        <div class="col-8 text-dark">${adminEsc(order.paymentMethod || 'COD')}</div>
 
                         <div class="col-4 text-muted">Ghi chú của khách:</div>
-                        <div class="col-8 fst-italic">${order.note || 'Không có ghi chú'}</div>
+                        <div class="col-8 fst-italic">${adminEsc(order.note || 'Không có ghi chú')}</div>
                     </div>
 
                     <h6 class="fw-bold text-dark border-bottom pb-2 mb-3 mt-4">
@@ -1660,16 +1883,16 @@ function openAdminOrderDetailModal(orderId) {
                         <div class="col-7">${shipBadge}</div>
 
                         <div class="col-5 text-muted">Thời điểm đặt hàng:</div>
-                        <div class="col-7 text-dark fw-bold">${order.orderDate || ''} ${order.orderTime || ''}</div>
+                        <div class="col-7 text-dark fw-bold">${adminEsc(order.orderDate || '')} ${adminEsc(order.orderTime || '')}</div>
 
                         <div class="col-5 text-muted">Thời gian giao dự kiến:</div>
-                        <div class="col-7 text-danger fw-bold fs-6">${order.estimatedDeliveryDate || 'Trong ngày'} (${order.estimatedDeliveryTime || 'Trước 18:00'})</div>
+                        <div class="col-7 text-danger fw-bold fs-6">${adminEsc(order.estimatedDeliveryDate || 'Trong ngày')} (${adminEsc(order.estimatedDeliveryTime || 'Trước 18:00')})</div>
 
                         <div class="col-5 text-muted">Phí vận chuyển:</div>
-                        <div class="col-7 fw-bold text-dark">${formatCurrency(order.shippingFee || 30000)}</div>
+                        <div class="col-7 fw-bold text-dark">${formatCurrency(order.shippingFee ?? 30000)}</div>
 
                         <div class="col-5 text-muted">Thời gian giao thực tế:</div>
-                        <div class="col-7">${order.actualDeliveryTime ? `<b class="text-success"><i class="fa-solid fa-circle-check me-1"></i>${order.actualDeliveryTime}</b>` : '<span class="text-muted fst-italic">Chưa hoàn tất giao hàng</span>'}</div>
+                        <div class="col-7">${order.actualDeliveryTime ? `<b class="text-success"><i class="fa-solid fa-circle-check me-1"></i>${adminEsc(order.actualDeliveryTime)}</b>` : '<span class="text-muted fst-italic">Chưa hoàn tất giao hàng</span>'}</div>
                     </div>
                 </div>
             </div>
@@ -1699,7 +1922,7 @@ function openAdminOrderDetailModal(orderId) {
                     <div class="bg-white p-3 rounded border small mb-3">
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">Phí vận chuyển:</span>
-                            <span class="fw-bold text-dark">${formatCurrency(order.shippingFee || 30000)}</span>
+                            <span class="fw-bold text-dark">${formatCurrency(order.shippingFee ?? 30000)}</span>
                         </div>
                         <div class="d-flex justify-content-between mb-1">
                             <span class="text-muted">Giảm giá:</span>
@@ -1711,23 +1934,59 @@ function openAdminOrderDetailModal(orderId) {
                         </div>
                     </div>
 
-                    <!-- Khu vực cập nhật trạng thái đơn hàng -->
+                    <!-- Khu vực cập nhật trạng thái đơn hàng (Chỉ đi 1 chiều, không nhảy cóc, không quay ngược) -->
                     <div class="p-3 bg-white border rounded">
                         <label class="form-label small fw-bold mb-1">Cập nhật trạng thái đơn hàng:</label>
-                        <div class="d-flex gap-2">
-                            <select class="form-select form-select-sm" id="adminModalOrderStatus">
-                                <option value="pending" ${order.status === 'pending' ? 'selected' : ''}>Chờ xác nhận</option>
-                                <option value="confirmed" ${order.status === 'confirmed' ? 'selected' : ''}>Đã xác nhận</option>
-                                <option value="processing" ${order.status === 'processing' ? 'selected' : ''}>Đang chuẩn bị hàng</option>
-                                <option value="shipping" ${order.status === 'shipping' ? 'selected' : ''}>Đang vận chuyển</option>
-                                <option value="completed" ${order.status === 'completed' ? 'selected' : ''}>Đã giao hàng (Hoàn tất)</option>
-                                <option value="cancelled" ${order.status === 'cancelled' ? 'selected' : ''}>Đã hủy đơn</option>
-                            </select>
-                            <button type="button" class="btn btn-primary btn-sm fw-bold px-3 text-nowrap" onclick="adminCapNhatTrangThaiDonHang('${order.id}')">
-                                Cập nhật
-                            </button>
-                        </div>
-                        <div class="form-text small mt-1">Khi chuyển sang "Đã giao hàng", hệ thống tự động lưu thời gian giao hàng thực tế.</div>
+                        ${(() => {
+                            const isLocked = (order.status === 'completed' || order.status === 'cancelled');
+                            const allStatuses = [
+                                { val: 'pending', label: '1. Chờ xác nhận' },
+                                { val: 'confirmed', label: '2. Đã xác nhận' },
+                                { val: 'processing', label: '3. Đang chuẩn bị hàng' },
+                                { val: 'shipping', label: '4. Đang giao hàng' },
+                                { val: 'completed', label: '5. Đã giao thành công' },
+                                { val: 'cancelled', label: 'Đã hủy đơn' }
+                            ];
+                            const optionsHtml = allStatuses.map(st => {
+                                const isCurrent = (order.status === st.val);
+                                const check = kiemTraChuyenTrangThaiAdmin(order.status, st.val);
+                                const isDisabled = (!isCurrent && !check.hopLe);
+                                return `<option value="${st.val}" ${isCurrent ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}>${st.label}${isDisabled && !isLocked ? ' (Không hợp lệ)' : ''}</option>`;
+                            }).join('');
+
+                            if (isLocked) {
+                                const lockText = order.status === 'completed'
+                                    ? 'Đơn hàng đã giao thành công — Trạng thái đã được khóa vĩnh viễn.'
+                                    : 'Đơn hàng đã hủy — Không thể khôi phục hoặc chuyển sang trạng thái khác.';
+                                return `
+                                    <div class="d-flex gap-2">
+                                        <select class="form-select form-select-sm bg-light" id="adminModalOrderStatus" disabled>
+                                            ${optionsHtml}
+                                        </select>
+                                        <button type="button" class="btn btn-secondary btn-sm fw-bold px-3 text-nowrap" disabled>
+                                            <i class="fa-solid fa-lock me-1"></i> Đã khóa
+                                        </button>
+                                    </div>
+                                    <div class="alert alert-secondary py-2 px-2 small mt-2 mb-0">
+                                        <i class="fa-solid fa-lock me-1"></i> ${lockText}
+                                    </div>
+                                `;
+                            }
+
+                            return `
+                                <div class="d-flex gap-2">
+                                    <select class="form-select form-select-sm" id="adminModalOrderStatus">
+                                        ${optionsHtml}
+                                    </select>
+                                    <button type="button" class="btn btn-primary btn-sm fw-bold px-3 text-nowrap" onclick="adminCapNhatTrangThaiDonHang('${jsOrderId}')">
+                                        Cập nhật
+                                    </button>
+                                </div>
+                                <div class="form-text small mt-1">
+                                    Chỉ được chuyển tuần tự từng bước (1 → 2 → 3 → 4 → 5). Chỉ được hủy khi ở bước 1 hoặc 2.
+                                </div>
+                            `;
+                        })()}
                     </div>
                 </div>
             </div>
@@ -1740,11 +1999,13 @@ function openAdminOrderDetailModal(orderId) {
         </div>
     `;
 
-    // Mở modal Bootstrap
+    // Mở modal Bootstrap an toàn (tránh nhân đôi backdrop khi cập nhật ngay trong modal)
     const modalEl = document.getElementById('adminOrderDetailModal');
     if (modalEl && window.bootstrap) {
-        const modal = new bootstrap.Modal(modalEl);
-        modal.show();
+        const modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+        if (!modalEl.classList.contains('show')) {
+            modal.show();
+        }
     }
 }
 
@@ -1755,13 +2016,13 @@ function adminLuuThoiGianGiao(orderId) {
         return;
     }
 
-    const orders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const orders = getMergedAdminOrders();
     const order = orders.find(o => String(o.id) === String(orderId));
     if (!order) return;
 
-    // Không cho phép chỉnh sửa nếu đơn đã hoàn thành
-    if (order.status === 'completed') {
-        alert('Đơn hàng đã hoàn thành, không thể thay đổi thời gian giao!');
+    // Không cho phép chỉnh sửa nếu đơn đã hoàn thành hoặc đã hủy
+    if (order.status === 'completed' || order.status === 'cancelled') {
+        alert('Đơn hàng đã hoàn thành hoặc đã hủy, không thể thay đổi thời gian giao!');
         return;
     }
 
@@ -1819,8 +2080,7 @@ function adminLuuThoiGianGiao(orderId) {
     order.estimatedDeliveryDate = newDateVN;
     order.estimatedDeliveryTime = newTime;
 
-    // Lưu lại vào localStorage
-    saveStoredOrders(orders);
+    saveAdminOrderUpdate(order);
 
     showToast(`Đã cập nhật thời gian giao hàng cho đơn #${order.id} thành "${newDateVN} (${newTime})"!`, 'success');
 
@@ -1829,47 +2089,244 @@ function adminLuuThoiGianGiao(orderId) {
     renderAdminOrdersData();
 }
 
-// Admin cập nhật trạng thái đơn hàng (ADMIN ONLY)
+// Kiểm tra quy tắc chuyển trạng thái đơn hàng 1 chiều (không nhảy cóc, không quay ngược)
+function kiemTraChuyenTrangThaiAdmin(trangThaiCu, trangThaiMoi) {
+    const tenTrangThai = {
+        pending: 'Chờ xác nhận',
+        confirmed: 'Đã xác nhận',
+        processing: 'Đang chuẩn bị hàng',
+        shipping: 'Đang giao hàng',
+        completed: 'Đã giao thành công',
+        cancelled: 'Đã hủy'
+    };
+
+    if (!tenTrangThai[trangThaiCu] || !tenTrangThai[trangThaiMoi]) {
+        return { hopLe: false, thongBao: 'Trạng thái đơn hàng không hợp lệ!' };
+    }
+
+    if (trangThaiCu === trangThaiMoi) {
+        return { hopLe: false, thongBao: `Đơn hàng hiện đã ở trạng thái "${tenTrangThai[trangThaiCu]}".` };
+    }
+
+    if (trangThaiCu === 'completed') {
+        return { hopLe: false, thongBao: 'Đơn hàng đã giao thành công, trạng thái đã được khóa vĩnh viễn!' };
+    }
+
+    if (trangThaiCu === 'cancelled') {
+        return { hopLe: false, thongBao: 'Đơn hàng đã hủy, không được phép khôi phục hoặc chuyển sang trạng thái khác!' };
+    }
+
+    // Chỉ được chuyển sang bước kế tiếp; chỉ được hủy khi ở pending hoặc confirmed
+    const cacBuocChoPhep = {
+        pending: ['confirmed', 'cancelled'],
+        confirmed: ['processing', 'cancelled'],
+        processing: ['shipping'],
+        shipping: ['completed']
+    };
+
+    const danhSachHopLe = cacBuocChoPhep[trangThaiCu] || [];
+    if (!danhSachHopLe.includes(trangThaiMoi)) {
+        if (trangThaiMoi === 'cancelled') {
+            return { hopLe: false, thongBao: 'Chỉ được phép hủy đơn hàng khi đang ở trạng thái "Chờ xác nhận" hoặc "Đã xác nhận"!' };
+        }
+        const thuTu = { pending: 1, confirmed: 2, processing: 3, shipping: 4, completed: 5 };
+        if (thuTu[trangThaiMoi] && thuTu[trangThaiCu] && thuTu[trangThaiMoi] < thuTu[trangThaiCu]) {
+            return { hopLe: false, thongBao: `Không được phép quay ngược từ "${tenTrangThai[trangThaiCu]}" về "${tenTrangThai[trangThaiMoi]}"!` };
+        }
+        return { hopLe: false, thongBao: `Không được nhảy cóc trạng thái! Từ "${tenTrangThai[trangThaiCu]}" chỉ có thể chuyển sang bước kế tiếp hợp lệ.` };
+    }
+
+    return { hopLe: true, thongBao: 'Hợp lệ' };
+}
+
+// Admin cập nhật trạng thái đơn hàng (ADMIN ONLY - Kiểm tra cả Front-End & PHP Back-End)
 function adminCapNhatTrangThaiDonHang(orderId) {
     if (typeof kiemTraQuyenAdmin === 'function' && !kiemTraQuyenAdmin()) {
         alert('Cảnh báo: Bạn không có quyền cập nhật trạng thái đơn hàng! Chức năng chỉ dành cho Admin.');
         return;
     }
 
-    const orders = typeof getStoredOrders === 'function' ? getStoredOrders() : [];
+    const orders = getMergedAdminOrders();
     const order = orders.find(o => String(o.id) === String(orderId));
     if (!order) return;
 
     const selectEl = document.getElementById('adminModalOrderStatus');
     if (!selectEl) return;
 
+    const oldStatus = order.status || 'pending';
     const newStatus = selectEl.value;
+
+    // 1. Kiểm tra điều kiện chuyển trạng thái phía Front-End
+    const kiemTra = kiemTraChuyenTrangThaiAdmin(oldStatus, newStatus);
+    if (!kiemTra.hopLe) {
+        alert(kiemTra.thongBao);
+        return;
+    }
+
+    // Nếu chuyển sang Đã hủy, hỏi xác nhận và cho phép nhập lý do hủy
+    let lyDoHuy = '';
+    if (newStatus === 'cancelled') {
+        if (!confirm(`Bạn có chắc chắn muốn hủy đơn hàng #${order.id}?`)) {
+            return;
+        }
+        lyDoHuy = prompt('Nhập lý do hủy đơn hàng (nếu có):', 'Admin hủy đơn theo yêu cầu') || 'Admin hủy đơn';
+    }
+
     const statusMap = {
         pending: 'Chờ xác nhận',
         confirmed: 'Đã xác nhận',
         processing: 'Đang chuẩn bị hàng',
-        shipping: 'Đang vận chuyển',
-        completed: 'Đã giao hàng',
+        shipping: 'Đang giao hàng',
+        completed: 'Đã giao thành công',
         cancelled: 'Đã hủy'
     };
 
-    order.status = newStatus;
-    order.statusText = statusMap[newStatus] || newStatus;
-
-    // Nếu đơn hàng chuyển sang Đã giao hàng (completed) và chưa có thời gian giao thực tế
-    if (newStatus === 'completed' && !order.actualDeliveryTime) {
+    const luuTrangThaiSauKhiXacThuc = () => {
         const now = new Date();
-        order.actualDeliveryTime = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-    }
+        const timeText = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
-    saveStoredOrders(orders);
-    showToast(`Đã cập nhật trạng thái đơn hàng #${order.id} sang "${order.statusText}"!`, 'success');
+        order.status = newStatus;
+        order.statusText = statusMap[newStatus] || newStatus;
+        order.statusUpdatedAt = timeText;
 
-    openAdminOrderDetailModal(order.id);
-    renderAdminOrdersData();
+        if (newStatus === 'completed' && !order.actualDeliveryTime) {
+            order.actualDeliveryTime = timeText;
+        }
+
+        if (newStatus === 'cancelled') {
+            order.cancelReason = lyDoHuy;
+            order.cancelledAt = timeText;
+            if (typeof restoreOrderStock === 'function') restoreOrderStock(order);
+        }
+
+        saveAdminOrderUpdate(order);
+        showToast(`Đã cập nhật trạng thái đơn hàng #${order.id} sang "${order.statusText}"!`, 'success');
+
+        openAdminOrderDetailModal(order.id);
+        renderAdminOrdersData();
+        renderAdminProductTable();
+        if (typeof fetchAdminRevenueStats === 'function') fetchAdminRevenueStats();
+    };
+
+    // 2. Gửi yêu cầu lên PHP Back-End để kiểm tra bảo mật phía máy chủ
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    fetch('index.php?action=update-order-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            orderId: String(order.id),
+            currentStatus: oldStatus,
+            newStatus: newStatus,
+            _csrf: csrfToken
+        })
+    })
+    .then(res => res.json().then(data => ({ ok: res.ok, data })))
+    .then(result => {
+        if (!result.ok || !result.data.success) {
+            alert(result.data.message || 'Chuyển trạng thái không hợp lệ!');
+            return;
+        }
+        luuTrangThaiSauKhiXacThuc();
+    })
+    .catch(() => {
+        // Trường hợp chạy ngoại tuyến không có máy chủ PHP, vẫn đã được kiểm tra chặt ở bước 1
+        luuTrangThaiSauKhiXacThuc();
+    });
 }
 
-// Render khách hàng
+// Nút bấm nhanh trên bảng: chuyển đơn hàng sang đúng trạng thái kế tiếp (1 chiều)
+function adminChuyenTrangThaiTiepTheo(orderId) {
+    if (typeof kiemTraQuyenAdmin === 'function' && !kiemTraQuyenAdmin()) {
+        alert('Cảnh báo: Bạn không có quyền cập nhật trạng thái đơn hàng! Chức năng chỉ dành cho Admin.');
+        return;
+    }
+
+    const orders = getMergedAdminOrders();
+    const order = orders.find(o => String(o.id) === String(orderId));
+    if (!order) return;
+
+    const oldStatus = order.status || 'pending';
+    const nextMap = {
+        pending: 'confirmed',
+        confirmed: 'processing',
+        processing: 'shipping',
+        shipping: 'completed'
+    };
+
+    const nextStatus = nextMap[oldStatus];
+    if (!nextStatus) {
+        alert('Đơn hàng đã hoàn tất hoặc đã hủy, không thể cập nhật tiếp!');
+        return;
+    }
+
+    // Kiểm tra điều kiện chuyển trạng thái phía Front-End
+    const kiemTra = kiemTraChuyenTrangThaiAdmin(oldStatus, nextStatus);
+    if (!kiemTra.hopLe) {
+        alert(kiemTra.thongBao);
+        return;
+    }
+
+    const statusMap = {
+        pending: 'Chờ xác nhận',
+        confirmed: 'Đã xác nhận',
+        processing: 'Đang chuẩn bị hàng',
+        shipping: 'Đang giao hàng',
+        completed: 'Đã giao thành công',
+        cancelled: 'Đã hủy'
+    };
+
+    if (!confirm(`Xác nhận chuyển đơn #${order.id} sang trạng thái "${statusMap[nextStatus]}"?`)) {
+        return;
+    }
+
+    const luuTrangThaiTiepTheo = () => {
+        const now = new Date();
+        const timeText = now.toLocaleDateString('vi-VN') + ' ' + now.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+        order.status = nextStatus;
+        order.statusText = statusMap[nextStatus];
+        order.statusUpdatedAt = timeText;
+
+        if (nextStatus === 'completed' && !order.actualDeliveryTime) {
+            order.actualDeliveryTime = timeText;
+        }
+
+        saveAdminOrderUpdate(order);
+        showToast(`Đã cập nhật đơn #${order.id} sang "${order.statusText}"!`, 'success');
+        renderAdminOrdersData();
+        if (typeof fetchAdminRevenueStats === 'function') fetchAdminRevenueStats();
+    };
+
+    // Gửi POST lên PHP Back-End để kiểm tra điều kiện phía máy chủ
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+    fetch('index.php?action=update-order-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            orderId: String(order.id),
+            currentStatus: oldStatus,
+            newStatus: nextStatus,
+            _csrf: csrfToken
+        })
+    })
+    .then(res => res.json().then(data => ({ ok: res.ok, data })))
+    .then(result => {
+        if (!result.ok || !result.data.success) {
+            alert(result.data.message || 'Chuyển trạng thái không hợp lệ!');
+            return;
+        }
+        luuTrangThaiTiepTheo();
+    })
+    .catch(() => {
+        luuTrangThaiTiepTheo();
+    });
+}
+
+// Render khách hàng (escape toàn bộ dữ liệu chống Stored XSS)
 function renderAdminCustomersData() {
     const tableBody = document.getElementById('adminCustomersTableBody');
     if (!tableBody) return;
@@ -1890,16 +2347,693 @@ function renderAdminCustomersData() {
     const kpiCustomer = document.getElementById('kpiCustomerCount');
     if (kpiCustomer) kpiCustomer.innerText = allCustomers.length;
 
-    tableBody.innerHTML = allCustomers.map(c => `
-        <tr>
-            <td class="fw-bold">${c.fullName}</td>
-            <td><code>${c.username}</code></td>
-            <td>${c.email}</td>
-            <td>${c.phone}</td>
-            <td class="small text-muted">${new Date(c.createdAt || Date.now()).toLocaleDateString('vi-VN')}</td>
-            <td><span class="badge bg-info text-dark">Khách hàng</span></td>
-            <td><span class="badge bg-success">Hoạt động</span></td>
-        </tr>
-    `).join('');
+    tableBody.innerHTML = allCustomers.map(c => {
+        const rawDate = String(c.createdAt || '').replace(' ', 'T');
+        const dateObj = rawDate ? new Date(rawDate) : new Date();
+        const dateLabel = isNaN(dateObj.getTime()) ? String(c.createdAt || '') : dateObj.toLocaleDateString('vi-VN');
+        return `
+            <tr>
+                <td class="fw-bold">${adminEsc(c.fullName)}</td>
+                <td><code>${adminEsc(c.username)}</code></td>
+                <td>${adminEsc(c.email)}</td>
+                <td>${adminEsc(c.phone)}</td>
+                <td class="small text-muted">${adminEsc(dateLabel)}</td>
+                <td><span class="badge bg-info text-dark">Khách hàng</span></td>
+                <td><span class="badge bg-success">Hoạt động</span></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+// =========================================================
+// TAB 3: QUẢN LÝ DANH MỤC (ĐỘNG THEO PRODUCTS + LƯU LOCALSTORAGE)
+// =========================================================
+const DEFAULT_ADMIN_CATEGORIES = [
+    { key: 'phone', name: 'Điện thoại di động', icon: 'fa-mobile-screen-button', active: true },
+    { key: 'laptop', name: 'Máy tính Laptop', icon: 'fa-laptop', active: true },
+    { key: 'tablet', name: 'Máy tính bảng (iPad)', icon: 'fa-tablet-screen-button', active: true },
+    { key: 'accessory', name: 'Phụ kiện & Âm thanh', icon: 'fa-headphones', active: true }
+];
+
+function getAdminCategories() {
+    try {
+        const raw = localStorage.getItem('techstore_categories');
+        if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        }
+    } catch (e) {}
+    localStorage.setItem('techstore_categories', JSON.stringify(DEFAULT_ADMIN_CATEGORIES));
+    return DEFAULT_ADMIN_CATEGORIES.map(c => ({ ...c }));
+}
+
+function renderAdminCategoriesData() {
+    const tbody = document.getElementById('adminCategoriesTableBody');
+    if (!tbody) return;
+    const cats = getAdminCategories();
+    const list = Array.isArray(PRODUCTS) ? PRODUCTS : [];
+    tbody.innerHTML = cats.map((c, idx) => {
+        const count = list.filter(p => p.category === c.key).length;
+        return `
+            <tr>
+                <td><code>${adminEsc(c.key)}</code></td>
+                <td class="fw-bold">${adminEsc(c.name)}</td>
+                <td><i class="fa-solid ${adminEsc(c.icon || 'fa-shapes')} text-primary fs-5"></i></td>
+                <td><span class="badge bg-light text-dark border fw-bold">${count} sản phẩm</span></td>
+                <td><span class="badge ${c.active !== false ? 'bg-success' : 'bg-secondary'}">${c.active !== false ? 'Đang hoạt động' : 'Tạm ẩn'}</span></td>
+                <td class="text-end text-nowrap">
+                    <button class="btn btn-outline-primary btn-sm me-1" onclick="adminEditCategory(${idx})" title="Sửa tên danh mục"><i class="fa-solid fa-pen-to-square"></i></button>
+                    <button class="btn btn-outline-secondary btn-sm" onclick="adminToggleCategory(${idx})" title="Bật/tắt trạng thái"><i class="fa-solid fa-power-off"></i></button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function adminAddCategory() {
+    const key = (prompt('Nhập mã danh mục (chữ thường không dấu, vd: smartwatch):') || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+    if (!key) return;
+    const name = (prompt('Nhập tên hiển thị danh mục (vd: Đồng hồ thông minh):') || '').trim();
+    if (!name) return;
+    const cats = getAdminCategories();
+    if (cats.some(c => c.key === key)) {
+        alert('Mã danh mục này đã tồn tại!');
+        return;
+    }
+    cats.push({ key, name, icon: 'fa-microchip', active: true });
+    localStorage.setItem('techstore_categories', JSON.stringify(cats));
+    renderAdminCategoriesData();
+    showToast(`Đã thêm danh mục "${name}" thành công!`, 'success');
+}
+
+function adminEditCategory(idx) {
+    const cats = getAdminCategories();
+    if (!cats[idx]) return;
+    const newName = (prompt('Cập nhật tên danh mục:', cats[idx].name) || '').trim();
+    if (!newName) return;
+    cats[idx].name = newName;
+    localStorage.setItem('techstore_categories', JSON.stringify(cats));
+    renderAdminCategoriesData();
+    showToast(`Đã cập nhật danh mục thành "${newName}"!`, 'success');
+}
+
+function adminToggleCategory(idx) {
+    const cats = getAdminCategories();
+    if (!cats[idx]) return;
+    cats[idx].active = cats[idx].active === false ? true : false;
+    localStorage.setItem('techstore_categories', JSON.stringify(cats));
+    renderAdminCategoriesData();
+    showToast('Đã cập nhật trạng thái danh mục!', 'info');
+}
+
+// =========================================================
+// TAB 7: QUẢN LÝ MÃ KHUYẾN MÃI (100% DỮ LIỆU THỰC TỪ MYSQL)
+// =========================================================
+let ADMIN_COUPONS_CACHE = [];
+
+function getAdminCsrfToken() {
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.getAttribute('content') : '';
+}
+
+async function renderAdminCouponsData() {
+    const tbody = document.getElementById('adminCouponsTableBody');
+    if (!tbody) return;
+
+    try {
+        const res = await fetch('index.php?action=admin-coupons', {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Không thể tải danh sách mã khuyến mãi.');
+        }
+
+        ADMIN_COUPONS_CACHE = Array.isArray(data.coupons) ? data.coupons : [];
+
+        if (ADMIN_COUPONS_CACHE.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="8" class="text-center py-4 text-muted">Chưa có mã khuyến mãi nào trong cơ sở dữ liệu. Nhấn <b>Tạo Mã Khuyến Mãi Mới</b> để bắt đầu!</td></tr>';
+            return;
+        }
+
+        const stateBadgeMap = {
+            active: 'bg-success',
+            inactive: 'bg-secondary',
+            scheduled: 'bg-info text-dark',
+            expired: 'bg-danger',
+            exhausted: 'bg-warning text-dark'
+        };
+
+        tbody.innerHTML = ADMIN_COUPONS_CACHE.map(c => {
+            const discountBadge = c.discountType === 'percent'
+                ? `<span class="badge bg-danger">Giảm ${Number(c.discountValue)}%</span>${c.maxDiscount ? `<div class="text-muted" style="font-size:0.72rem;">Tối đa ${formatCurrency(c.maxDiscount)}</div>` : ''}`
+                : `<span class="badge bg-danger">Giảm ${formatCurrency(c.discountValue)}</span>`;
+
+            const usageText = c.maxUses !== null
+                ? `<b>${Number(c.usedCount)}</b> / ${Number(c.maxUses)}`
+                : `<b>${Number(c.usedCount)}</b> / Không giới hạn`;
+
+            const badgeClass = stateBadgeMap[c.effectiveState] || 'bg-secondary';
+
+            return `
+                <tr>
+                    <td><code class="fw-bold fs-6 text-primary">${adminEsc(c.code)}</code></td>
+                    <td class="small">${adminEsc(c.description)}</td>
+                    <td>${discountBadge}</td>
+                    <td class="small text-nowrap">${formatCurrency(c.minOrderAmount || 0)}</td>
+                    <td class="small text-nowrap">${usageText}</td>
+                    <td class="small text-muted text-nowrap">
+                        <div>Từ: ${adminEsc(c.startDateLabel)}</div>
+                        <div>Đến: ${adminEsc(c.endDateLabel)}</div>
+                    </td>
+                    <td><span class="badge ${badgeClass}">${adminEsc(c.effectiveLabel)}</span></td>
+                    <td class="text-end text-nowrap">
+                        <button class="btn btn-outline-primary btn-sm me-1" onclick="openCouponFormModal(${Number(c.id)})" title="Chỉnh sửa mã"><i class="fa-solid fa-pen-to-square"></i></button>
+                        <button class="btn ${c.isActive ? 'btn-outline-warning' : 'btn-outline-success'} btn-sm me-1" onclick="adminToggleCoupon(${Number(c.id)})" title="${c.isActive ? 'Tắt mã khuyến mãi' : 'Bật hoạt động mã'}"><i class="fa-solid fa-power-off"></i></button>
+                        <button class="btn btn-outline-danger btn-sm" onclick="adminDeleteCoupon(${Number(c.id)})" title="Xóa mã"><i class="fa-regular fa-trash-can"></i></button>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+    } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-4 text-danger">${adminEsc(err.message || 'Lỗi tải dữ liệu mã khuyến mãi!')}</td></tr>`;
+    }
+}
+
+function formatDateTimeLocalInput(dateObj) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+}
+
+function toggleCouponTypeFields() {
+    const type = document.getElementById('couponTypeSelect')?.value || 'fixed';
+    const valLabel = document.getElementById('couponValueLabel');
+    const valInput = document.getElementById('couponValueInput');
+    const maxWrap = document.getElementById('couponMaxDiscountWrap');
+
+    if (type === 'percent') {
+        if (valLabel) valLabel.innerHTML = 'Phần trăm giảm (%) <span class="text-danger">*</span>';
+        if (valInput) { valInput.max = '100'; valInput.placeholder = 'VD: 10 (từ 1 đến 100)'; }
+        if (maxWrap) maxWrap.classList.remove('d-none');
+    } else {
+        if (valLabel) valLabel.innerHTML = 'Giá trị giảm (VNĐ) <span class="text-danger">*</span>';
+        if (valInput) { valInput.removeAttribute('max'); valInput.placeholder = 'VD: 500000'; }
+        if (maxWrap) maxWrap.classList.add('d-none');
+    }
+}
+
+function openCouponFormModal(couponId = 0) {
+    const alertBox = document.getElementById('couponFormAlert');
+    if (alertBox) { alertBox.classList.add('d-none'); alertBox.innerText = ''; }
+
+    const titleEl = document.getElementById('couponFormModalLabel');
+    const existing = couponId ? ADMIN_COUPONS_CACHE.find(c => Number(c.id) === Number(couponId)) : null;
+
+    if (existing) {
+        if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-pen-to-square me-2"></i> Chỉnh Sửa Mã: ${adminEsc(existing.code)}`;
+        document.getElementById('couponEditId').value = String(existing.id);
+        document.getElementById('couponCodeInput').value = existing.code;
+        document.getElementById('couponDescInput').value = existing.description || '';
+        document.getElementById('couponTypeSelect').value = existing.discountType || 'fixed';
+        document.getElementById('couponValueInput').value = existing.discountValue || '';
+        document.getElementById('couponMaxDiscountInput').value = existing.maxDiscount !== null ? existing.maxDiscount : '';
+        document.getElementById('couponMinOrderInput').value = existing.minOrderAmount || 0;
+        document.getElementById('couponMaxUsesInput').value = existing.maxUses !== null ? existing.maxUses : '';
+        document.getElementById('couponStartDateInput').value = existing.startDateInput || '';
+        document.getElementById('couponEndDateInput').value = existing.endDateInput || '';
+        document.getElementById('couponActiveSelect').value = existing.isActive ? '1' : '0';
+    } else {
+        if (titleEl) titleEl.innerHTML = `<i class="fa-solid fa-ticket me-2"></i> Tạo Mã Khuyến Mãi Mới`;
+        const now = new Date();
+        const startDefault = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0);
+        const endDefault = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30, 23, 59);
+
+        document.getElementById('couponEditId').value = '0';
+        document.getElementById('couponCodeInput').value = '';
+        document.getElementById('couponDescInput').value = '';
+        document.getElementById('couponTypeSelect').value = 'fixed';
+        document.getElementById('couponValueInput').value = '';
+        document.getElementById('couponMaxDiscountInput').value = '';
+        document.getElementById('couponMinOrderInput').value = '0';
+        document.getElementById('couponMaxUsesInput').value = '';
+        document.getElementById('couponStartDateInput').value = formatDateTimeLocalInput(startDefault);
+        document.getElementById('couponEndDateInput').value = formatDateTimeLocalInput(endDefault);
+        document.getElementById('couponActiveSelect').value = '1';
+    }
+
+    toggleCouponTypeFields();
+    const modalEl = document.getElementById('couponFormModal');
+    if (modalEl && window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(modalEl).show();
+    }
+}
+
+async function submitAdminCouponForm(event) {
+    if (event) event.preventDefault();
+    const alertBox = document.getElementById('couponFormAlert');
+    const saveBtn = document.getElementById('btnSaveCoupon');
+    if (alertBox) { alertBox.classList.add('d-none'); alertBox.innerText = ''; }
+
+    const payload = {
+        _csrf: getAdminCsrfToken(),
+        id: parseInt(document.getElementById('couponEditId').value || '0', 10),
+        code: (document.getElementById('couponCodeInput').value || '').trim().toUpperCase(),
+        description: (document.getElementById('couponDescInput').value || '').trim(),
+        discountType: document.getElementById('couponTypeSelect').value,
+        discountValue: document.getElementById('couponValueInput').value,
+        maxDiscount: document.getElementById('couponMaxDiscountInput').value,
+        minOrderAmount: document.getElementById('couponMinOrderInput').value || '0',
+        maxUses: document.getElementById('couponMaxUsesInput').value,
+        startDate: document.getElementById('couponStartDateInput').value,
+        endDate: document.getElementById('couponEndDateInput').value,
+        isActive: parseInt(document.getElementById('couponActiveSelect').value || '1', 10)
+    };
+
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i> Đang lưu...';
+    }
+
+    try {
+        const res = await fetch('index.php?action=admin-coupon-save', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            throw new Error(data.message || 'Không thể lưu mã khuyến mãi!');
+        }
+
+        const modalEl = document.getElementById('couponFormModal');
+        if (modalEl && window.bootstrap) {
+            const modal = bootstrap.Modal.getInstance(modalEl);
+            if (modal) modal.hide();
+        }
+
+        showToast(data.message || 'Lưu mã khuyến mãi thành công!', 'success');
+        await renderAdminCouponsData();
+    } catch (err) {
+        if (alertBox) {
+            alertBox.innerText = err.message || 'Có lỗi xảy ra khi lưu mã khuyến mãi.';
+            alertBox.classList.remove('d-none');
+        }
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = '<i class="fa-solid fa-floppy-disk me-1"></i> Lưu Mã Khuyến Mãi';
+        }
+    }
+}
+
+async function adminToggleCoupon(couponId) {
+    try {
+        const res = await fetch('index.php?action=admin-coupon-toggle', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ _csrf: getAdminCsrfToken(), id: couponId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            alert(data.message || 'Không thể đổi trạng thái mã khuyến mãi!');
+            return;
+        }
+        showToast(data.message || 'Đã cập nhật trạng thái mã khuyến mãi!', 'info');
+        await renderAdminCouponsData();
+    } catch (err) {
+        alert('Lỗi kết nối máy chủ!');
+    }
+}
+
+async function adminDeleteCoupon(couponId) {
+    const existing = ADMIN_COUPONS_CACHE.find(c => Number(c.id) === Number(couponId));
+    const label = existing ? existing.code : ('#' + couponId);
+    if (!confirm(`Bạn có chắc chắn muốn xóa mã khuyến mãi "${label}"? (Lịch sử các đơn hàng cũ đã dùng mã này vẫn được giữ nguyên an toàn)`)) {
+        return;
+    }
+
+    try {
+        const res = await fetch('index.php?action=admin-coupon-delete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ _csrf: getAdminCsrfToken(), id: couponId })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+            alert(data.message || 'Không thể xóa mã khuyến mãi!');
+            return;
+        }
+        showToast(data.message || 'Đã xóa mã khuyến mãi!', 'info');
+        await renderAdminCouponsData();
+    } catch (err) {
+        alert('Lỗi kết nối máy chủ!');
+    }
+}
+
+// =========================================================
+// TAB 8: QUẢN LÝ BÌNH LUẬN & ĐÁNH GIÁ (ĐỒNG BỘ STOREFRONT)
+// =========================================================
+function renderAdminCommentsData() {
+    const tbody = document.getElementById('adminCommentsTableBody');
+    if (!tbody || typeof getStoredComments !== 'function') return;
+    const comments = getStoredComments();
+    if (comments.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center py-4 text-muted">Chưa có bình luận nào.</td></tr>';
+        return;
+    }
+    tbody.innerHTML = comments.map((cm, idx) => {
+        const rating = Math.min(5, Math.max(1, Number(cm.rating) || 5));
+        const stars = '<i class="fa-solid fa-star"></i>'.repeat(rating);
+        const isHidden = cm.status === 'hidden';
+        return `
+            <tr>
+                <td class="fw-bold">${adminEsc(cm.author)}</td>
+                <td>${adminEsc(cm.productName)}</td>
+                <td><span class="text-warning">${stars}</span></td>
+                <td class="small">${adminEsc(cm.content)}</td>
+                <td class="small text-muted">${adminEsc(cm.createdAt || '')}</td>
+                <td><span class="badge ${isHidden ? 'bg-secondary' : 'bg-success'}">${isHidden ? 'Đã ẩn' : 'Đã duyệt'}</span></td>
+                <td class="text-end text-nowrap">
+                    <button class="btn btn-outline-warning btn-sm me-1" onclick="adminToggleComment(${idx})" title="${isHidden ? 'Hiện lại bình luận' : 'Ẩn bình luận'}">
+                        <i class="fa-solid ${isHidden ? 'fa-eye' : 'fa-eye-slash'}"></i>
+                    </button>
+                    <button class="btn btn-outline-danger btn-sm" onclick="adminDeleteComment(${idx})" title="Xóa bình luận">
+                        <i class="fa-regular fa-trash-can"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function adminToggleComment(idx) {
+    const comments = getStoredComments();
+    if (!comments[idx]) return;
+    comments[idx].status = comments[idx].status === 'hidden' ? 'approved' : 'hidden';
+    saveStoredComments(comments);
+    renderAdminCommentsData();
+    showToast(comments[idx].status === 'hidden' ? 'Đã ẩn bình luận!' : 'Đã duyệt hiển thị bình luận!', 'info');
+}
+
+function adminDeleteComment(idx) {
+    const comments = getStoredComments();
+    if (!comments[idx]) return;
+    if (!confirm('Bạn có chắc muốn xóa bình luận này?')) return;
+    comments.splice(idx, 1);
+    saveStoredComments(comments);
+    renderAdminCommentsData();
+    showToast('Đã xóa bình luận!', 'info');
+}
+
+// =========================================================
+// TAB 10: CÀI ĐẶT HỆ THỐNG (LƯU & NẠP TỪ LOCALSTORAGE)
+// =========================================================
+function loadAdminSystemSettings() {
+    try {
+        const raw = localStorage.getItem('techstore_settings');
+        if (!raw) return;
+        const s = JSON.parse(raw);
+        if (s.storeName && document.getElementById('settingStoreName')) document.getElementById('settingStoreName').value = s.storeName;
+        if (s.hotline && document.getElementById('settingHotline')) document.getElementById('settingHotline').value = s.hotline;
+        if (s.email && document.getElementById('settingEmail')) document.getElementById('settingEmail').value = s.email;
+        if (s.address && document.getElementById('settingAddress')) document.getElementById('settingAddress').value = s.address;
+    } catch (e) {}
+}
+
+function saveAdminSystemSettings(event) {
+    if (event) event.preventDefault();
+    const settings = {
+        storeName: (document.getElementById('settingStoreName')?.value || '').trim(),
+        hotline: (document.getElementById('settingHotline')?.value || '').trim(),
+        email: (document.getElementById('settingEmail')?.value || '').trim(),
+        address: (document.getElementById('settingAddress')?.value || '').trim()
+    };
+    localStorage.setItem('techstore_settings', JSON.stringify(settings));
+    showToast('Đã lưu cấu hình hệ thống thành công!', 'success');
+}
+
+// =========================================================
+// BIỂU ĐỒ THỐNG KÊ DOANH THU THỰC TẾ TỪ MYSQL (GMT+7)
+// =========================================================
+function formatCompactRevenue(amount) {
+    const val = Number(amount) || 0;
+    if (val === 0) return '0đ';
+    if (val >= 1000000000) return (val / 1000000000).toFixed(2).replace(/\.00$/, '') + 'tỷ';
+    if (val >= 1000000) return (val / 1000000).toFixed(1).replace(/\.0$/, '') + 'tr';
+    if (val >= 1000) return Math.round(val / 1000) + 'k';
+    return val + 'đ';
+}
+
+function getTodayYMDVN() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const m = String(now.getMonth() + 1).padStart(2, '0');
+    const d = String(now.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+}
+
+function getOffsetYMDVN(daysDelta) {
+    const d = new Date();
+    d.setDate(d.getDate() + daysDelta);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+}
+
+function onRevenueModeChange() {
+    const mode = document.getElementById('revFilterMode')?.value || 'range';
+    const show = (id, visible) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('d-none', !visible);
+    };
+
+    show('revWrapDay', mode === 'day');
+    show('revWrapRangeStart', mode === 'range');
+    show('revWrapRangeEnd', mode === 'range');
+    show('revWrapMonth', mode === 'month');
+    show('revWrapYear', mode === 'month' || mode === 'year');
+
+    fetchAdminRevenueStats();
+}
+
+function applyRevenuePreset(preset) {
+    const modeEl = document.getElementById('revFilterMode');
+    const singleEl = document.getElementById('revSingleDate');
+    const startEl = document.getElementById('revStartDate');
+    const endEl = document.getElementById('revEndDate');
+    const monthEl = document.getElementById('revMonthSelect');
+    const yearEl = document.getElementById('revYearSelect');
+    const now = new Date();
+
+    if (preset === 'today') {
+        if (modeEl) modeEl.value = 'day';
+        if (singleEl) singleEl.value = getTodayYMDVN();
+    } else if (preset === '7days') {
+        if (modeEl) modeEl.value = 'range';
+        if (startEl) startEl.value = getOffsetYMDVN(-6);
+        if (endEl) endEl.value = getTodayYMDVN();
+    } else if (preset === 'thisMonth') {
+        if (modeEl) modeEl.value = 'month';
+        if (monthEl) monthEl.value = String(now.getMonth() + 1);
+        if (yearEl) yearEl.value = String(now.getFullYear());
+    } else if (preset === 'thisYear') {
+        if (modeEl) modeEl.value = 'year';
+        if (yearEl) yearEl.value = String(now.getFullYear());
+    }
+    onRevenueModeChange();
+}
+
+async function fetchAdminRevenueStats() {
+    const mode = document.getElementById('revFilterMode')?.value || 'range';
+    const dateVal = document.getElementById('revSingleDate')?.value || '';
+    const startVal = document.getElementById('revStartDate')?.value || '';
+    const endVal = document.getElementById('revEndDate')?.value || '';
+    const monthVal = document.getElementById('revMonthSelect')?.value || String(new Date().getMonth() + 1);
+    const yearVal = document.getElementById('revYearSelect')?.value || String(new Date().getFullYear());
+    const statusScope = document.getElementById('revStatusScope')?.value || 'valid';
+    const errEl = document.getElementById('revenueFilterError');
+
+    if (errEl) {
+        errEl.classList.add('d-none');
+        errEl.innerText = '';
+    }
+
+    if (mode === 'range' && startVal && endVal && startVal > endVal) {
+        if (errEl) {
+            errEl.innerText = 'Ngày bắt đầu không được lớn hơn ngày kết thúc!';
+            errEl.classList.remove('d-none');
+        }
+        return;
+    }
+
+    const params = new URLSearchParams({
+        action: 'admin-revenue-stats',
+        mode,
+        status_scope: statusScope
+    });
+    if (mode === 'day') {
+        params.set('date', dateVal);
+    } else if (mode === 'range') {
+        params.set('start_date', startVal);
+        params.set('end_date', endVal);
+    } else if (mode === 'month') {
+        params.set('month', monthVal);
+        params.set('year', yearVal);
+    } else if (mode === 'year') {
+        params.set('year', yearVal);
+    }
+
+    try {
+        const res = await fetch('index.php?' + params.toString(), {
+            method: 'GET',
+            headers: { 'Accept': 'application/json' },
+            cache: 'no-store'
+        });
+        const payload = await res.json();
+        if (!res.ok || !payload.success) {
+            throw new Error(payload.message || 'Không thể tải thống kê doanh thu.');
+        }
+        renderAdminRevenueDashboard(payload.data);
+    } catch (err) {
+        if (errEl) {
+            errEl.innerText = err.message || 'Lỗi kết nối máy chủ khi tải dữ liệu doanh thu.';
+            errEl.classList.remove('d-none');
+        }
+    }
+}
+
+function renderAdminRevenueDashboard(data) {
+    if (!data) return;
+    const summary = data.summary || {};
+    const series = Array.isArray(data.series) ? data.series : [];
+
+    // 1. Đồng bộ danh sách năm khả dụng từ MySQL
+    const yearSelect = document.getElementById('revYearSelect');
+    if (yearSelect && Array.isArray(data.availableYears) && data.availableYears.length > 0) {
+        const prevVal = yearSelect.value;
+        yearSelect.innerHTML = data.availableYears.map(y => `<option value="${Number(y)}">${Number(y)}</option>`).join('');
+        if (data.availableYears.map(String).includes(String(prevVal))) {
+            yearSelect.value = prevVal;
+        }
+    }
+
+    // 2. Cập nhật chỉ số tổng hợp của kỳ lọc & thẻ KPI Dashboard (100% từ MySQL)
+    const revTotal = Number(summary.totalRevenue) || 0;
+    const ordTotal = Number(summary.totalOrders) || 0;
+    const prodTotal = Number(summary.totalProductsSold) || 0;
+
+    const setTxt = (id, text) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = text;
+    };
+
+    setTxt('revenueChartSubtitle', `${data.periodLabel || ''} • Nguồn: MySQL (${data.timezone || 'GMT+7'})`);
+    setTxt('revPeriodBadge', data.periodLabel || '');
+    setTxt('revSeriesCountBadge', `${series.length} mốc thời gian`);
+    setTxt('revSummaryRevenue', formatCurrency(revTotal));
+    setTxt('revSummaryOrders', `${ordTotal} đơn`);
+    setTxt('revSummaryProducts', `${prodTotal} sản phẩm`);
+
+    // Cập nhật thẻ KPI trên cùng theo đúng dữ liệu doanh thu thực tế của kỳ đang xem
+    setTxt('kpiRevenueTotal', formatCurrency(revTotal));
+    setTxt('kpiOrderCount', `${ordTotal} Đơn`);
+
+    // 3. Vẽ biểu đồ cột chính xác theo từng ngày / tháng
+    const barsEl = document.getElementById('revenueChartBars');
+    if (barsEl) {
+        const maxRev = series.reduce((m, item) => Math.max(m, Number(item.revenue) || 0), 0);
+        if (series.length === 0) {
+            barsEl.innerHTML = '<div class="text-center text-muted small w-100 py-5">Không có mốc thời gian để hiển thị.</div>';
+        } else {
+            barsEl.innerHTML = series.map(point => {
+                const rev = Number(point.revenue) || 0;
+                const ord = Number(point.orders) || 0;
+                const qty = Number(point.productsSold) || 0;
+                const heightPct = (maxRev > 0 && rev > 0) ? Math.max(8, Math.round((rev / maxRev) * 100)) : 0;
+                const isZero = rev === 0;
+                const tooltipText = `${point.fullLabel}: ${formatCurrency(rev)} (${ord} đơn, ${qty} SP)`;
+                return `
+                    <div class="chart-bar-item revenue-bar-col" title="${adminEsc(tooltipText)}">
+                        <span class="revenue-bar-value ${isZero ? 'text-muted' : 'text-primary fw-bold'}">${adminEsc(formatCompactRevenue(rev))}</span>
+                        <div class="revenue-bar-track">
+                            <div class="chart-bar-fill ${isZero ? 'revenue-bar-zero' : ''}" style="height: ${isZero ? '3px' : heightPct + '%'};">
+                                <span class="chart-tooltip">${adminEsc(tooltipText)}</span>
+                            </div>
+                        </div>
+                        <span class="chart-label">${adminEsc(point.label)}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+    }
+
+    // 4. Bảng chi tiết đối chiếu từng ngày/tháng
+    const tableBody = document.getElementById('revenueBreakdownTableBody');
+    if (tableBody) {
+        if (series.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-3">Không có dữ liệu.</td></tr>';
+        } else {
+            tableBody.innerHTML = series.map(point => {
+                const rev = Number(point.revenue) || 0;
+                return `
+                    <tr class="${rev > 0 ? '' : 'text-muted'}">
+                        <td class="fw-semibold">${adminEsc(point.fullLabel)}</td>
+                        <td class="text-center">${Number(point.orders) || 0}</td>
+                        <td class="text-center">${Number(point.productsSold) || 0}</td>
+                        <td class="text-end fw-bold ${rev > 0 ? 'text-danger' : 'text-muted'}">${formatCurrency(rev)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    }
+
+    // 5. Cập nhật Top Bán Chạy thực tế trên Dashboard
+    const topEl = document.getElementById('dashboardTopProductsList');
+    if (topEl) {
+        const topList = Array.isArray(data.topProducts) ? data.topProducts : [];
+        if (topList.length === 0) {
+            topEl.innerHTML = '<div class="text-muted small py-2">Chưa có sản phẩm bán ra trong khoảng thời gian đã chọn.</div>';
+        } else {
+            const rankColors = ['bg-danger', 'bg-warning text-dark', 'bg-info text-dark', 'bg-primary', 'bg-secondary'];
+            topEl.innerHTML = topList.map((p, idx) => `
+                <div class="d-flex align-items-center gap-3 ${idx < topList.length - 1 ? 'mb-2 pb-2 border-bottom' : ''}">
+                    <span class="badge ${rankColors[idx] || 'bg-secondary'} rounded-circle" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center;">${idx + 1}</span>
+                    <div class="flex-grow-1 small min-w-0">
+                        <div class="fw-bold text-dark text-truncate" title="${adminEsc(p.name)}">${adminEsc(p.name)}</div>
+                        <span class="text-muted">Đã bán ${Number(p.sold) || 0} sản phẩm</span>
+                    </div>
+                    <span class="fw-bold text-primary small text-nowrap">${formatCurrency(p.revenue || 0)}</span>
+                </div>
+            `).join('');
+        }
+    }
+
+    // 6. Đồng bộ Tab 9: Báo Cáo Doanh Thu & Thống Kê Chi Tiết (không còn số liệu giả)
+    setTxt('analyticsPeriodBadge', data.periodLabel || '');
+    setTxt('analyticsGrossRevenue', formatCurrency(revTotal));
+    setTxt('analyticsValidOrders', `${ordTotal} đơn`);
+    setTxt('analyticsSoldUnits', `${prodTotal} thiết bị`);
+    setTxt('analyticsAvgOrder', formatCurrency(summary.avgOrderValue || 0));
+    setTxt('analyticsCancelRate', `${Number(summary.cancelledOrders) || 0} đơn (${Number(summary.cancelRate) || 0}%)`);
+
+    const catEl = document.getElementById('analyticsCategoryBreakdown');
+    if (catEl) {
+        const cats = Array.isArray(data.categoryBreakdown) ? data.categoryBreakdown : [];
+        const barColors = { phone: 'bg-primary', laptop: 'bg-info', tablet: 'bg-warning', accessory: 'bg-success', other: 'bg-secondary' };
+        catEl.innerHTML = cats.map((cat, idx) => `
+            <div class="${idx < cats.length - 1 ? 'mb-3' : ''}">
+                <div class="d-flex justify-content-between small fw-bold mb-1">
+                    <span>${adminEsc(cat.name)} (${Number(cat.qty) || 0} SP)</span>
+                    <span>${Number(cat.percent) || 0}% (${formatCurrency(cat.revenue || 0)})</span>
+                </div>
+                <div class="progress" style="height: 10px;">
+                    <div class="progress-bar ${barColors[cat.key] || 'bg-primary'}" style="width: ${Math.min(100, Number(cat.percent) || 0)}%"></div>
+                </div>
+            </div>
+        `).join('');
+    }
 }
 </script>

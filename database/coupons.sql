@@ -1,0 +1,17 @@
+-- Chạy một lần trên CSDL được cấu hình trong configs/env.php (hhta)
+CREATE TABLE IF NOT EXISTS coupons (
+    id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    code VARCHAR(50) NOT NULL UNIQUE,
+    description VARCHAR(255) NOT NULL DEFAULT '',
+    discount_type ENUM('percent', 'fixed') NOT NULL DEFAULT 'fixed',
+    discount_value BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    max_discount BIGINT UNSIGNED NULL DEFAULT NULL,
+    min_order_amount BIGINT UNSIGNED NOT NULL DEFAULT 0,
+    max_uses INT UNSIGNED NULL DEFAULT NULL,
+    used_count INT UNSIGNED NOT NULL DEFAULT 0,
+    start_date DATETIME NOT NULL,
+    end_date DATETIME NOT NULL,
+    is_active TINYINT(1) NOT NULL DEFAULT 1,
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
