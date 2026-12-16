@@ -38,75 +38,227 @@ if (!function_exists('redirect')) {
     }
 }
 
+if (!function_exists('current_auth_area')) {
+    // Khu vực phiên hiện tại: 'admin' (Quản trị/Nhân viên) hoặc 'customer' (Khách hàng)
+    function current_auth_area(): string
+    {
+        return (defined('APP_AUTH_AREA') && APP_AUTH_AREA === 'admin') ? 'admin' : 'customer';
+    }
+}
+
+if (!function_exists('is_admin_role')) {
+    function is_admin_role(?string $role): bool
+    {
+        return in_array((string) $role, ['admin', 'staff'], true);
+    }
+}
+
+if (!function_exists('admin_permissions')) {
+    /**
+     * Ma trận phân quyền khu vực quản trị:
+     * - admin: toàn quyền hệ thống
+     * - staff: nhân viên vận hành bán hàng (không quản lý tài khoản hệ thống, cài đặt, mã KM, báo cáo doanh thu tổng)
+     */
+    function admin_permissions(string $role): array
+    {
+        if ($role === 'admin') {
+            return [
+                'dashboard',
+                'products',
+                'categories',
+                'orders',
+                'customers',
+                'comments',
+                'coupons',
+                'analytics',
+                'accounts',
+                'settings',
+            ];
+        }
+        if ($role === 'staff') {
+            return [
+                'dashboard',
+                'products',
+                'categories',
+                'orders',
+                'customers',
+                'comments',
+            ];
+        }
+        return [];
+    }
+}
+
+if (!function_exists('current_admin')) {
+    // Phiên đăng nhập riêng cho Admin / Nhân viên (độc lập hoàn toàn với Khách hàng)
+    function current_admin(): ?array
+    {
+        $admin = $_SESSION['admin_auth'] ?? null;
+        if (!is_array($admin) || (int) ($admin['id'] ?? 0) <= 0 || !is_admin_role($admin['role'] ?? '')) {
+            return null;
+        }
+        return $admin;
+    }
+}
+
+if (!function_exists('is_admin_logged_in')) {
+    function is_admin_logged_in(): bool
+    {
+        return current_admin() !== null;
+    }
+}
+
+if (!function_exists('is_super_admin')) {
+    function is_super_admin(): bool
+    {
+        return (current_admin()['role'] ?? '') === 'admin';
+    }
+}
+
+if (!function_exists('is_staff')) {
+    function is_staff(): bool
+    {
+        return (current_admin()['role'] ?? '') === 'staff';
+    }
+}
+
+if (!function_exists('admin_has_permission')) {
+    function admin_has_permission(string $permission): bool
+    {
+        $admin = current_admin();
+        if (!$admin) {
+            return false;
+        }
+        return in_array($permission, admin_permissions((string) ($admin['role'] ?? '')), true);
+    }
+}
+
+if (!function_exists('current_customer')) {
+    // Phiên đăng nhập riêng cho Khách hàng (độc lập hoàn toàn với Admin / Nhân viên)
+    function current_customer(): ?array
+    {
+        $customer = $_SESSION['customer_auth'] ?? null;
+        if (!is_array($customer) || (int) ($customer['id'] ?? 0) <= 0 || ($customer['role'] ?? '') !== 'customer') {
+            return null;
+        }
+        return $customer;
+    }
+}
+
+if (!function_exists('is_customer_logged_in')) {
+    function is_customer_logged_in(): bool
+    {
+        return current_customer() !== null;
+    }
+}
+
 if (!function_exists('current_user')) {
-    // Thông tin người dùng đang đăng nhập (lưu trong session sau khi xác thực MySQL)
+    // Trả về tài khoản đang đăng nhập theo đúng khu vực hiện tại (không bao giờ lấy chéo)
     function current_user(): ?array
     {
-        return $_SESSION['user'] ?? null;
+        return current_auth_area() === 'admin' ? current_admin() : current_customer();
     }
 }
 
 if (!function_exists('is_logged_in')) {
     function is_logged_in(): bool
     {
-        return !empty($_SESSION['user']);
+        return current_user() !== null;
     }
 }
 
 if (!function_exists('is_admin')) {
+    // Chỉ đúng khi có session Admin/Nhân viên hợp lệ trong khu vực quản trị
     function is_admin(): bool
     {
-        return (current_user()['role'] ?? '') === 'admin';
+        return is_admin_logged_in();
+    }
+}
+
+if (!function_exists('set_no_cache_headers')) {
+    // Chống trình duyệt lưu cache / bfcache cho trang riêng tư và sau khi đăng xuất
+    function set_no_cache_headers(): void
+    {
+        if (!headers_sent()) {
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Cache-Control: post-check=0, pre-check=0', false);
+            header('Pragma: no-cache');
+            header('Expires: Thu, 01 Jan 1970 00:00:00 GMT');
+        }
+    }
+}
+
+if (!function_exists('csrf_session_key')) {
+    function csrf_session_key(?string $area = null): string
+    {
+        $target = $area ?? current_auth_area();
+        return $target === 'admin' ? '_csrf_admin' : '_csrf_customer';
     }
 }
 
 if (!function_exists('csrf_token')) {
-    function csrf_token(): string
+    function csrf_token(?string $area = null): string
     {
-        if (empty($_SESSION['_csrf'])) {
-            $_SESSION['_csrf'] = bin2hex(random_bytes(32));
+        $key = csrf_session_key($area);
+        if (empty($_SESSION[$key])) {
+            $_SESSION[$key] = bin2hex(random_bytes(32));
         }
 
-        return $_SESSION['_csrf'];
+        return $_SESSION[$key];
     }
 }
 
 if (!function_exists('csrf_field')) {
-    // In thẻ hidden chứa token vào form
-    function csrf_field(): string
+    // In thẻ hidden chứa token vào form theo đúng khu vực
+    function csrf_field(?string $area = null): string
     {
-        return '<input type="hidden" name="_csrf" value="' . e(csrf_token()) . '">';
+        return '<input type="hidden" name="_csrf" value="' . e(csrf_token($area)) . '">';
+    }
+}
+
+if (!function_exists('csrf_verify_token')) {
+    function csrf_verify_token($token, ?string $area = null): bool
+    {
+        $key = csrf_session_key($area);
+        return is_string($token)
+            && !empty($_SESSION[$key])
+            && hash_equals($_SESSION[$key], $token);
     }
 }
 
 if (!function_exists('csrf_verify')) {
-    function csrf_verify(): bool
+    function csrf_verify(?string $area = null): bool
     {
-        $token = $_POST['_csrf'] ?? '';
+        return csrf_verify_token($_POST['_csrf'] ?? '', $area);
+    }
+}
 
-        return is_string($token)
-            && !empty($_SESSION['_csrf'])
-            && hash_equals($_SESSION['_csrf'], $token);
+if (!function_exists('flash_session_key')) {
+    function flash_session_key(?string $area = null): string
+    {
+        $target = $area ?? current_auth_area();
+        return $target === 'admin' ? '_flash_admin' : '_flash_customer';
     }
 }
 
 if (!function_exists('flash_set')) {
-    // Ghi thông báo dùng một lần (hiển thị sau khi redirect)
-    function flash_set(string $type, string $message): void
+    // Ghi thông báo dùng một lần riêng theo khu vực (hiển thị sau khi redirect)
+    function flash_set(string $type, string $message, ?string $area = null): void
     {
-        $_SESSION['_flash'] = ['type' => $type, 'message' => $message];
+        $_SESSION[flash_session_key($area)] = ['type' => $type, 'message' => $message];
     }
 }
 
 if (!function_exists('flash_get')) {
-    function flash_get(): ?array
+    function flash_get(?string $area = null): ?array
     {
-        if (empty($_SESSION['_flash'])) {
+        $key = flash_session_key($area);
+        if (empty($_SESSION[$key])) {
             return null;
         }
 
-        $flash = $_SESSION['_flash'];
-        unset($_SESSION['_flash']);
+        $flash = $_SESSION[$key];
+        unset($_SESSION[$key]);
 
         return $flash;
     }

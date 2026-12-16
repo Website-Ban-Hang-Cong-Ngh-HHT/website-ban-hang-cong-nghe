@@ -1,7 +1,6 @@
 <?php
-// KIỂM TRA BẢO MẬT: Bắt buộc đăng nhập tài khoản mới được truy cập trang thanh toán
-// Lưu ý: Kiểm tra đăng nhập và cấu hình Header đã được xử lý tại HomeController::checkout()
-if (!is_logged_in()) {
+// KIỂM TRA BẢO MẬT: Bắt buộc đăng nhập phiên Khách hàng (TECHSTORE_CUSTOMER_SESSID) mới được thanh toán
+if (!is_customer_logged_in()) {
     if (!headers_sent()) {
         header('Location: index.php?action=login&redirect=' . urlencode('index.php?action=checkout'));
         exit;

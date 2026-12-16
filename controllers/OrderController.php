@@ -18,15 +18,15 @@ class OrderController
             return;
         }
 
-        if (!is_logged_in()) {
+        if (!is_customer_logged_in()) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập để đặt hàng.']);
+            echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập tài khoản khách hàng để đặt hàng.']);
             return;
         }
 
         $token = $payload['_csrf'] ?? '';
-        if (!is_string($token) || empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
-            http_response_code(419);
+        if (!csrf_verify_token($token, 'customer')) {
+            http_response_code(403);
             echo json_encode(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.']);
             return;
         }
@@ -92,7 +92,7 @@ class OrderController
                 return;
             }
 
-            $check = $couponModel->validateAndCalculate($couponCode, $subtotal, current_user());
+            $check = $couponModel->validateAndCalculate($couponCode, $subtotal, current_customer());
             if (!$check['valid']) {
                 http_response_code(422);
                 echo json_encode(['success' => false, 'message' => $check['message']]);
@@ -113,7 +113,7 @@ class OrderController
             ? $rawPayment
             : 'COD';
 
-        $authUser = current_user();
+        $authUser = current_customer();
         $email = trim((string) ($customer['email'] ?? ''));
         if ($email === '' && !empty($authUser['email'])) {
             $email = (string) $authUser['email'];
@@ -195,10 +195,10 @@ class OrderController
             return;
         }
 
-        // 1. Kiểm tra đăng nhập & quyền Admin
-        if (!is_logged_in() || !is_admin()) {
+        // 1. Kiểm tra đăng nhập phiên Quản trị & phân quyền xử lý đơn hàng (Admin hoặc Nhân viên)
+        if (!is_admin_logged_in() || !admin_has_permission('orders')) {
             http_response_code(403);
-            echo json_encode(['success' => false, 'message' => 'Bạn không có quyền Admin để cập nhật trạng thái đơn hàng!']);
+            echo json_encode(['success' => false, 'message' => 'Bạn không có quyền Quản trị / Nhân viên để cập nhật trạng thái đơn hàng!']);
             return;
         }
 
@@ -207,11 +207,11 @@ class OrderController
             $payload = $_POST;
         }
 
-        // 2. Kiểm tra CSRF token
+        // 2. Kiểm tra CSRF token khu vực Admin
         $token = $payload['_csrf'] ?? '';
-        if (!is_string($token) || empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
-            http_response_code(419);
-            echo json_encode(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.']);
+        if (!csrf_verify_token($token, 'admin')) {
+            http_response_code(403);
+            echo json_encode(['success' => false, 'message' => 'Phiên làm việc Quản trị đã hết hạn. Vui lòng tải lại trang.']);
             return;
         }
 
@@ -284,9 +284,9 @@ class OrderController
             return;
         }
 
-        if (!is_logged_in()) {
+        if (!is_customer_logged_in()) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập để hủy đơn hàng!']);
+            echo json_encode(['success' => false, 'message' => 'Vui lòng đăng nhập tài khoản khách hàng để hủy đơn hàng!']);
             return;
         }
 
@@ -296,8 +296,8 @@ class OrderController
         }
 
         $token = $payload['_csrf'] ?? '';
-        if (!is_string($token) || empty($_SESSION['_csrf']) || !hash_equals($_SESSION['_csrf'], $token)) {
-            http_response_code(419);
+        if (!csrf_verify_token($token, 'customer')) {
+            http_response_code(403);
             echo json_encode(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang.']);
             return;
         }
@@ -314,14 +314,13 @@ class OrderController
             if ($orderModel->tableExists()) {
                 $row = $orderModel->findByCode($orderId);
                 if ($row) {
-                    $user = current_user();
+                    $user = current_customer();
                     $emailDb   = strtolower(trim((string) ($row['email'] ?? '')));
                     $emailUser = strtolower(trim((string) ($user['email'] ?? '')));
                     $phoneDb   = trim((string) ($row['phone'] ?? ''));
                     $phoneUser = trim((string) ($user['phone'] ?? ''));
 
-                    $isOwner = is_admin()
-                        || ($emailDb !== '' && $emailUser !== '' && $emailDb === $emailUser)
+                    $isOwner = ($emailDb !== '' && $emailUser !== '' && $emailDb === $emailUser)
                         || ($phoneDb !== '' && $phoneUser !== '' && $phoneDb === $phoneUser);
 
                     if (!$isOwner) {
@@ -360,17 +359,13 @@ class OrderController
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         }
 
-        if (!is_logged_in()) {
+        if (!is_customer_logged_in()) {
             http_response_code(401);
-            echo json_encode(['success' => false, 'orders' => [], 'message' => 'Vui lòng đăng nhập để xem lịch sử đơn hàng.']);
+            echo json_encode(['success' => false, 'orders' => [], 'message' => 'Vui lòng đăng nhập tài khoản khách hàng để xem lịch sử đơn hàng.']);
             return;
         }
 
-        $user = current_user();
-        if (($user['role'] ?? '') === 'admin') {
-            echo json_encode(['success' => true, 'orders' => []]);
-            return;
-        }
+        $user = current_customer();
 
         $statusLabels = [
             'pending'    => 'Chờ xác nhận',
@@ -443,7 +438,7 @@ class OrderController
             header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
         }
 
-        if (!is_logged_in() || !is_admin()) {
+        if (!is_admin_logged_in() || !admin_has_permission('analytics')) {
             http_response_code(403);
             echo json_encode([
                 'success' => false,

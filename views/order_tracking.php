@@ -4,8 +4,8 @@
 // Dành cho sinh viên mới học PHP 1: Biến, Mảng, If/Else, Foreach, Form GET, PDO
 // ==========================================================================
 
-// 1. Kiểm tra đăng nhập (chỉ khách hàng đã đăng nhập mới được xem đơn của mình)
-if (!is_logged_in()) {
+// 1. Kiểm tra đăng nhập phiên Khách hàng (chỉ khách hàng đã đăng nhập mới được xem đơn của mình)
+if (!is_customer_logged_in()) {
     if (!headers_sent()) {
         header('Location: index.php?action=login&redirect=' . urlencode('index.php?action=order-tracking'));
         exit;
@@ -14,8 +14,8 @@ if (!is_logged_in()) {
     exit;
 }
 
-// 2. Lấy thông tin người dùng đang đăng nhập từ Session
-$nguoiDungHienTai = current_user();
+// 2. Lấy thông tin Khách hàng đang đăng nhập từ Session độc lập
+$nguoiDungHienTai = current_customer();
 $userIdHienTai    = (int) ($nguoiDungHienTai['id'] ?? 0);
 
 // 3. Nhận dữ liệu từ Form tra cứu (đã được HomeController::orderTracking chuẩn bị theo mô hình MVC)

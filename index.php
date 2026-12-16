@@ -3,8 +3,27 @@
 // Luôn trả về UTF-8 để tiếng Việt không bị lỗi font trên mọi môi trường
 header('Content-Type: text/html; charset=UTF-8');
 
+// Xác định khu vực truy cập để tách biệt hoàn toàn Cookie Session & biến Session giữa Admin/Nhân viên và Khách hàng
+$currentAction = $_GET['action'] ?? '';
+$adminActions = [
+    'admin',
+    'admin-login',
+    'admin-logout',
+    'admin-revenue-stats',
+    'admin-coupons',
+    'admin-coupon-save',
+    'admin-coupon-toggle',
+    'admin-coupon-delete',
+    'update-order-status',
+];
+$authArea = in_array($currentAction, $adminActions, true) ? 'admin' : 'customer';
+if (!defined('APP_AUTH_AREA')) {
+    define('APP_AUTH_AREA', $authArea);
+}
+
 if (session_status() === PHP_SESSION_NONE) {
     $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_name($authArea === 'admin' ? 'TECHSTORE_ADMIN_SESSID' : 'TECHSTORE_CUSTOMER_SESSID');
     session_set_cookie_params([
         'lifetime' => 0,
         'path'     => '/',

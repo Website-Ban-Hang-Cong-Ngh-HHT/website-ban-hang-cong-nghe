@@ -30,12 +30,9 @@ class CouponController
         return is_array($data) ? $data : $_POST;
     }
 
-    private function verifyCsrfToken(array $payload): bool
+    private function verifyCsrfToken(array $payload, string $area): bool
     {
-        $token = $payload['_csrf'] ?? '';
-        return is_string($token)
-            && !empty($_SESSION['_csrf'])
-            && hash_equals($_SESSION['_csrf'], $token);
+        return csrf_verify_token($payload['_csrf'] ?? '', $area);
     }
 
     private function normalizeDateTime(string $input, bool $isEnd = false): ?string
@@ -114,8 +111,8 @@ class CouponController
      */
     public function index(): void
     {
-        if (!is_logged_in() || !is_admin()) {
-            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin!'], 403);
+        if (!is_admin_logged_in() || !admin_has_permission('coupons')) {
+            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin để quản lý mã khuyến mãi!'], 403);
             return;
         }
 
@@ -137,13 +134,13 @@ class CouponController
             $this->jsonResponse(['success' => false, 'message' => 'Phương thức không được hỗ trợ.'], 405);
             return;
         }
-        if (!is_logged_in() || !is_admin()) {
-            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin!'], 403);
+        if (!is_admin_logged_in() || !admin_has_permission('coupons')) {
+            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin để tạo/sửa mã khuyến mãi!'], 403);
             return;
         }
 
         $payload = $this->readPayload();
-        if (!$this->verifyCsrfToken($payload)) {
+        if (!$this->verifyCsrfToken($payload, 'admin')) {
             $this->jsonResponse(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang!'], 403);
             return;
         }
@@ -278,13 +275,13 @@ class CouponController
             $this->jsonResponse(['success' => false, 'message' => 'Phương thức không được hỗ trợ.'], 405);
             return;
         }
-        if (!is_logged_in() || !is_admin()) {
-            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin!'], 403);
+        if (!is_admin_logged_in() || !admin_has_permission('coupons')) {
+            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin để bật/tắt mã khuyến mãi!'], 403);
             return;
         }
 
         $payload = $this->readPayload();
-        if (!$this->verifyCsrfToken($payload)) {
+        if (!$this->verifyCsrfToken($payload, 'admin')) {
             $this->jsonResponse(['success' => false, 'message' => 'Phiên làm việc đã hết hạn.'], 403);
             return;
         }
@@ -318,13 +315,13 @@ class CouponController
             $this->jsonResponse(['success' => false, 'message' => 'Phương thức không được hỗ trợ.'], 405);
             return;
         }
-        if (!is_logged_in() || !is_admin()) {
-            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin!'], 403);
+        if (!is_admin_logged_in() || !admin_has_permission('coupons')) {
+            $this->jsonResponse(['success' => false, 'message' => 'Bạn không có quyền Admin để xóa mã khuyến mãi!'], 403);
             return;
         }
 
         $payload = $this->readPayload();
-        if (!$this->verifyCsrfToken($payload)) {
+        if (!$this->verifyCsrfToken($payload, 'admin')) {
             $this->jsonResponse(['success' => false, 'message' => 'Phiên làm việc đã hết hạn.'], 403);
             return;
         }
@@ -352,13 +349,13 @@ class CouponController
             $this->jsonResponse(['success' => false, 'message' => 'Phương thức không được hỗ trợ.'], 405);
             return;
         }
-        if (!is_logged_in()) {
-            $this->jsonResponse(['success' => false, 'message' => 'Vui lòng đăng nhập để sử dụng mã khuyến mãi!'], 401);
+        if (!is_customer_logged_in()) {
+            $this->jsonResponse(['success' => false, 'message' => 'Vui lòng đăng nhập tài khoản khách hàng để sử dụng mã khuyến mãi!'], 401);
             return;
         }
 
         $payload = $this->readPayload();
-        if (!$this->verifyCsrfToken($payload)) {
+        if (!$this->verifyCsrfToken($payload, 'customer')) {
             $this->jsonResponse(['success' => false, 'message' => 'Phiên làm việc đã hết hạn. Vui lòng tải lại trang!'], 403);
             return;
         }
@@ -375,7 +372,7 @@ class CouponController
         }
 
         try {
-            $check = $this->couponModel->validateAndCalculate($code, $subtotal, current_user());
+            $check = $this->couponModel->validateAndCalculate($code, $subtotal, current_customer());
             if (!$check['valid']) {
                 $this->jsonResponse([
                     'success' => false,

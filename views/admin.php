@@ -1,23 +1,20 @@
 <?php
-// KIỂM TRA BẢO MẬT: Bắt buộc đăng nhập tài khoản Admin mới được vào trang này
-// Lưu ý: Kiểm tra phân quyền và cấu hình Header đã được xử lý tại HomeController::admin()
-if (!is_logged_in()) {
+// KIỂM TRA BẢO MẬT: Bắt buộc có phiên Quản trị / Nhân viên (TECHSTORE_ADMIN_SESSID + $_SESSION['admin_auth'])
+if (!is_admin_logged_in()) {
     if (!headers_sent()) {
-        header('Location: index.php?action=login&redirect=' . urlencode('index.php?action=admin'));
+        header('Location: index.php?action=admin-login');
         exit;
     }
-    echo '<script>window.location.href = "index.php?action=login&redirect=' . urlencode('index.php?action=admin') . '";</script>';
+    echo '<script>window.location.href = "index.php?action=admin-login";</script>';
     exit;
 }
 
-if (!is_admin()) {
-    if (!headers_sent()) {
-        header('Location: index.php');
-        exit;
-    }
-    echo '<script>window.location.href = "index.php";</script>';
-    exit;
-}
+$adminSessionUser = current_admin();
+$adminRole        = (string) ($adminSessionUser['role'] ?? 'staff');
+$isSuperAdmin     = ($adminRole === 'admin');
+$adminRoleLabel   = $isSuperAdmin ? 'ADMIN' : 'NHÂN VIÊN';
+$adminAvatarText  = $isSuperAdmin ? 'AD' : 'NV';
+$adminFlash       = flash_get('admin');
 ?>
 <!-- ========================================================================== -->
 <!-- TECH STORE - GIAO DIỆN QUẢN TRỊ ADMIN CHUYÊN NGHIỆP (ADMIN DASHBOARD)      -->
@@ -76,37 +73,45 @@ if (!is_admin()) {
                 <i class="fa-solid fa-users"></i>
                 <span>Quản lý khách hàng</span>
             </a>
+            <?php if (admin_has_permission('accounts')): ?>
             <a class="admin-nav-item" onclick="switchAdminTab('accounts')" id="nav-accounts">
                 <i class="fa-solid fa-user-shield"></i>
                 <span>Quản lý tài khoản</span>
             </a>
+            <?php endif; ?>
 
-            <div class="admin-menu-heading">Tiếp Thị & Chăm Sóc</div>
+            <div class="admin-menu-heading">Tiếp Thị &amp; Chăm Sóc</div>
+            <?php if (admin_has_permission('coupons')): ?>
             <a class="admin-nav-item" onclick="switchAdminTab('coupons')" id="nav-coupons">
                 <i class="fa-solid fa-ticket"></i>
                 <span>Quản lý mã giảm giá</span>
             </a>
+            <?php endif; ?>
             <a class="admin-nav-item" onclick="switchAdminTab('comments')" id="nav-comments">
                 <i class="fa-solid fa-comments"></i>
                 <span>Quản lý bình luận</span>
             </a>
+            <?php if (admin_has_permission('analytics')): ?>
             <a class="admin-nav-item" onclick="switchAdminTab('analytics')" id="nav-analytics">
                 <i class="fa-solid fa-chart-line"></i>
-                <span>Doanh thu & Thống kê</span>
+                <span>Doanh thu &amp; Thống kê</span>
             </a>
+            <?php endif; ?>
 
+            <?php if (admin_has_permission('settings')): ?>
             <div class="admin-menu-heading">Cấu Hình</div>
             <a class="admin-nav-item" onclick="switchAdminTab('settings')" id="nav-settings">
                 <i class="fa-solid fa-sliders"></i>
                 <span>Cài đặt hệ thống</span>
             </a>
+            <?php endif; ?>
         </div>
 
-        <!-- Chân Sidebar: Nút Đăng xuất -->
+        <!-- Chân Sidebar: Nút Đăng xuất riêng khu vực Quản trị -->
         <div class="admin-sidebar-footer">
-            <button class="admin-logout-btn" onclick="handleLogout()">
+            <button class="admin-logout-btn" onclick="handleLogout('admin')">
                 <i class="fa-solid fa-arrow-right-from-bracket"></i>
-                <span>Đăng xuất hệ thống</span>
+                <span>Đăng xuất Quản trị</span>
             </button>
         </div>
     </aside>
@@ -131,8 +136,8 @@ if (!is_admin()) {
 
             <!-- Các hành động góc phải Header Admin -->
             <div class="admin-topbar-actions">
-                <!-- Nút Xem Website bán hàng -->
-                <a href="index.php" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
+                <!-- Nút Xem Website bán hàng (mở tab mới, độc lập phiên Khách hàng) -->
+                <a href="index.php" target="_blank" rel="noopener" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold">
                     <i class="fa-solid fa-store me-1"></i>
                     <span class="d-none d-md-inline">Xem Website</span>
                 </a>
@@ -151,22 +156,26 @@ if (!is_admin()) {
                     </ul>
                 </div>
 
-                <!-- Hồ sơ Admin (Avatar + Tên + Badge) -->
+                <!-- Hồ sơ Quản trị / Nhân viên (Avatar + Tên + Badge) -->
                 <div class="dropdown">
                     <div class="admin-profile-pill" data-bs-toggle="dropdown" aria-expanded="false">
-                        <div class="admin-avatar">AD</div>
+                        <div class="admin-avatar"><?= e($adminAvatarText) ?></div>
                         <div class="d-none d-md-block text-start">
-                            <div class="fw-bold small text-dark leading-none" id="topbarAdminName"><?= e(current_user()['full_name'] ?? 'Admin') ?></div>
-                            <span class="admin-badge" style="font-size: 0.65rem; padding: 1px 6px;">ADMIN</span>
+                            <div class="fw-bold small text-dark leading-none" id="topbarAdminName"><?= e($adminSessionUser['full_name'] ?? 'Admin') ?></div>
+                            <span class="admin-badge" style="font-size: 0.65rem; padding: 1px 6px;"><?= e($adminRoleLabel) ?></span>
                         </div>
                         <i class="fa-solid fa-chevron-down small text-muted ms-1"></i>
                     </div>
                     <ul class="dropdown-menu dropdown-menu-end shadow-sm border-0 py-2">
-                        <li><h6 class="dropdown-header text-uppercase">Tài khoản Quản Trị</h6></li>
-                        <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="switchAdminTab('accounts')"><i class="fa-solid fa-user-gear text-primary me-2"></i>Hồ sơ Admin</a></li>
+                        <li><h6 class="dropdown-header text-uppercase">Tài khoản <?= e($adminRoleLabel) ?></h6></li>
+                        <?php if (admin_has_permission('accounts')): ?>
+                        <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="switchAdminTab('accounts')"><i class="fa-solid fa-user-gear text-primary me-2"></i>Hồ sơ Quản trị</a></li>
+                        <?php endif; ?>
+                        <?php if (admin_has_permission('settings')): ?>
                         <li><a class="dropdown-item py-2" href="javascript:void(0)" onclick="switchAdminTab('settings')"><i class="fa-solid fa-sliders text-secondary me-2"></i>Cài đặt hệ thống</a></li>
+                        <?php endif; ?>
                         <li><hr class="dropdown-divider"></li>
-                        <li><button class="dropdown-item py-2 text-danger" onclick="handleLogout()"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Đăng xuất</button></li>
+                        <li><button class="dropdown-item py-2 text-danger" onclick="handleLogout('admin')"><i class="fa-solid fa-arrow-right-from-bracket me-2"></i>Đăng xuất Quản trị</button></li>
                     </ul>
                 </div>
             </div>
@@ -174,6 +183,13 @@ if (!is_admin()) {
 
         <!-- THÂN NỘI DUNG (CHỨA CÁC TABS) -->
         <main class="admin-content-container">
+            <?php if ($adminFlash && !empty($adminFlash['message'])): ?>
+                <div class="alert alert-<?= e(($adminFlash['type'] ?? 'info') === 'error' ? 'danger' : ($adminFlash['type'] ?? 'info')) ?> alert-dismissible fade show shadow-sm mb-3" role="alert">
+                    <i class="fa-solid fa-circle-info me-2"></i>
+                    <?= e($adminFlash['message']) ?>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
+                </div>
+            <?php endif; ?>
 
             <!-- ===================================================== -->
             <!-- TAB 1: TỔNG QUAN DASHBOARD                            -->
@@ -1311,20 +1327,17 @@ function saveAdminOrderUpdate(updatedOrder) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Kiểm tra lại quyền Admin (nếu chưa đăng nhập sẽ lập tức bị chặn)
+    // 1. Kiểm tra lại phiên Quản trị / Nhân viên (nếu chưa đăng nhập chuyển về Cổng đăng nhập Quản trị)
     const user = typeof getCurrentUser === 'function' ? getCurrentUser() : null;
-    const laAdmin = (typeof kiemTraQuyenAdmin === 'function') ? kiemTraQuyenAdmin() : (user && user.role === 'admin');
-    if (!laAdmin) {
-        alert('Cảnh báo: Bạn phải đăng nhập tài khoản Admin để truy cập trang này!');
-        if (typeof chuyenDenTrangDangNhap === 'function') {
-            chuyenDenTrangDangNhap('Vui lòng đăng nhập tài khoản Admin để truy cập trang này!', 'index.php?action=admin');
-        } else {
-            window.location.href = 'index.php?action=login&redirect=' + encodeURIComponent('index.php?action=admin');
-        }
+    const laQuanTri = (typeof kiemTraQuyenAdmin === 'function')
+        ? kiemTraQuyenAdmin()
+        : (user && (user.role === 'admin' || user.role === 'staff'));
+    if (!laQuanTri) {
+        window.location.href = 'index.php?action=admin-login&msg=' + encodeURIComponent('Vui lòng đăng nhập tài khoản Admin hoặc Nhân viên để truy cập trang quản trị!');
         return;
     }
 
-    // 2. Cập nhật ngày tháng và tên Admin lên giao diện
+    // 2. Cập nhật ngày tháng và tên tài khoản Quản trị / Nhân viên lên giao diện
     const topName = document.getElementById('topbarAdminName');
     const accName = document.getElementById('accountsAdminFullName');
     const accUser = document.getElementById('accountsAdminUser');
@@ -1335,19 +1348,35 @@ document.addEventListener('DOMContentLoaded', () => {
     if (accUser) accUser.innerText = user.username || 'admin';
     if (todayEl) todayEl.innerText = new Date().toLocaleDateString('vi-VN');
 
-    // 3. Khởi tạo dữ liệu toàn bộ các bảng, biểu đồ doanh thu MySQL & cấu hình
+    // 3. Khởi tạo dữ liệu theo đúng quyền được cấp của tài khoản (Admin hoặc Nhân viên)
+    const coQuyen = (perm) => (typeof coQuyenQuanTri === 'function') ? coQuyenQuanTri(perm) : (user.role === 'admin');
     renderAdminProductTable();
     renderAdminCategoriesData();
     renderAdminOrdersData();
     renderAdminCustomersData();
-    renderAdminCouponsData();
     renderAdminCommentsData();
-    loadAdminSystemSettings();
-    onRevenueModeChange();
+    if (coQuyen('coupons')) {
+        renderAdminCouponsData();
+    }
+    if (coQuyen('settings')) {
+        loadAdminSystemSettings();
+    }
+    if (coQuyen('analytics')) {
+        onRevenueModeChange();
+    }
 });
 
-// Hàm chuyển đổi các Tab trên Sidebar
+// Hàm chuyển đổi các Tab trên Sidebar (có kiểm tra phân quyền Admin / Nhân viên)
 function switchAdminTab(tabName) {
+    if (typeof coQuyenQuanTri === 'function' && !coQuyenQuanTri(tabName)) {
+        if (typeof showToast === 'function') {
+            showToast('Tài khoản Nhân viên không được phân quyền truy cập mục này!', 'error');
+        } else {
+            alert('Tài khoản Nhân viên không được phân quyền truy cập mục này!');
+        }
+        return;
+    }
+
     const panes = document.querySelectorAll('.admin-tab-pane');
     panes.forEach(pane => pane.classList.remove('active'));
 

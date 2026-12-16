@@ -27,17 +27,26 @@
 <body>
 
 <?php
-$isAdminPage  = (isset($view) && $view === 'admin');
-$authUser     = current_user();
-$isAdminUser  = ($authUser['role'] ?? '') === 'admin';
-$authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
+$isAdminPage      = (isset($view) && $view === 'admin');
+$isAdminLoginPage = (isset($view) && $view === 'admin_login');
+$authArea         = current_auth_area();
+// Phiên trang quản trị chỉ đọc current_admin(); phiên khách hàng chỉ đọc current_customer() -> không bao giờ trộn lẫn
+$authUser         = ($authArea === 'admin') ? current_admin() : current_customer();
+$isAdminUser      = ($authArea === 'admin') && is_admin_logged_in();
+$authName         = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
 ?>
 
 <?php if ($isAdminPage): ?>
     <!-- ========================================================= -->
-    <!-- GIAO DIỆN CHUYÊN BIỆT DÀNH CHO TRANG QUẢN TRỊ ADMIN -->
+    <!-- GIAO DIỆN CHUYÊN BIỆT DÀNH CHO TRANG QUẢN TRỊ ADMIN       -->
     <!-- ========================================================= -->
     <?php require_once PATH_VIEW . 'admin.php'; ?>
+
+<?php elseif ($isAdminLoginPage): ?>
+    <!-- ========================================================= -->
+    <!-- CỔNG ĐĂNG NHẬP QUẢN TRỊ / NHÂN VIÊN ĐỘC LẬP               -->
+    <!-- ========================================================= -->
+    <?php require_once PATH_VIEW . 'admin_login.php'; ?>
 
 <?php else: ?>
     <!-- ========================================================= -->
@@ -54,6 +63,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
             <div class="d-flex gap-3">
                 <a href="javascript:void(0)" onclick="openPolicyModal('warranty')"><i class="fa-solid fa-shield-heart me-1"></i> Chính sách bảo hành</a>
                 <a href="javascript:void(0)" onclick="openPolicyModal('support')"><i class="fa-solid fa-headset me-1"></i> Hỗ trợ kỹ thuật 24/7</a>
+                <a href="index.php?action=admin-login" target="_blank" rel="noopener"><i class="fa-solid fa-user-shield me-1"></i> Cổng Quản trị</a>
             </div>
         </div>
     </div>
@@ -153,7 +163,7 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                                 </li>
                                 <li><hr class="dropdown-divider"></li>
                                 <li>
-                                    <button class="dropdown-item py-2 text-danger" type="button" onclick="handleLogout()">
+                                    <button class="dropdown-item py-2 text-danger" type="button" onclick="handleLogout('customer')">
                                         <i class="fa-solid fa-right-from-bracket me-2"></i> Đăng xuất
                                     </button>
                                 </li>
@@ -459,16 +469,18 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
     <!-- Bootstrap 5.3.3 Bundle JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- Trạng thái đăng nhập do PHP (session MySQL) truyền sang JavaScript -->
+    <!-- Trạng thái đăng nhập tách biệt theo khu vực do PHP (session MySQL) truyền sang JavaScript -->
     <script>
+        window.AUTH_AREA = <?= json_encode($authArea, JSON_UNESCAPED_UNICODE) ?>;
         window.CURRENT_USER = <?php
             $jsUser = $authUser ? [
-                'id'       => (int) ($authUser['id'] ?? 0),
-                'fullName' => $authName,
-                'username' => $authUser['username'] ?? '',
-                'email'    => $authUser['email'] ?? '',
-                'phone'    => $authUser['phone'] ?? '',
-                'role'     => $authUser['role'] ?? 'customer',
+                'id'          => (int) ($authUser['id'] ?? 0),
+                'fullName'    => $authName,
+                'username'    => $authUser['username'] ?? '',
+                'email'       => $authUser['email'] ?? '',
+                'phone'       => $authUser['phone'] ?? '',
+                'role'        => $authUser['role'] ?? 'customer',
+                'permissions' => $authUser['permissions'] ?? ($isAdminUser ? admin_permissions((string) ($authUser['role'] ?? '')) : []),
             ] : null;
 
             echo json_encode(
@@ -476,6 +488,15 @@ $authName     = $authUser['full_name'] ?? ($authUser['username'] ?? 'Khách');
                 JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
             ) ?: 'null';
         ?>;
+
+        // Chống trình duyệt phục hồi trang riêng tư từ BFCache khi người dùng bấm nút Back sau khi đăng xuất
+        window.addEventListener('pageshow', function (event) {
+            if (!event.persisted) return;
+            const act = new URLSearchParams(window.location.search).get('action') || '';
+            if (window.AUTH_AREA === 'admin' || act === 'checkout' || act === 'order-tracking') {
+                window.location.reload();
+            }
+        });
     </script>
 
     <!-- File JavaScript chính điều khiển toàn bộ chức năng -->

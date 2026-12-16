@@ -1,12 +1,12 @@
 <!-- ========================================================= -->
-<!-- TRANG ĐĂNG NHẬP ADMIN / NGƯỜI DÙNG (views/login.php)       -->
-<!-- Xử lý server-side: AuthController::login() + MySQL         -->
+<!-- TRANG ĐĂNG NHẬP KHÁCH HÀNG (views/login.php)              -->
+<!-- Phiên độc lập: TECHSTORE_CUSTOMER_SESSID + customer_auth  -->
 <!-- ========================================================= -->
 
 <?php
 $oldLogin = $old['login'] ?? '';
 
-$flash        = flash_get();
+$flash        = flash_get('customer');
 $alertType    = $flash['type'] ?? '';
 $alertMessage = $flash['message'] ?? '';
 
@@ -34,24 +34,24 @@ $alertIcon = $alertType === 'success'
         <!-- Đầu thẻ Đăng nhập -->
         <div class="auth-header">
             <div class="mb-2">
-                <i class="fa-solid fa-shield-halved fa-3x text-primary"></i>
+                <i class="fa-solid fa-circle-user fa-3x text-primary"></i>
             </div>
-            <h3>Đăng Nhập Hệ Thống</h3>
-            <p>Chào mừng bạn quay trở lại với TECH STORE</p>
+            <h3>Đăng Nhập Khách Hàng</h3>
+            <p>Chào mừng bạn quay trở lại mua sắm tại TECH STORE</p>
         </div>
 
         <!-- Thân thẻ Đăng nhập -->
         <div class="auth-body">
 
-            <!-- Khung gợi ý tài khoản Demo cho sinh viên thực hành -->
+            <!-- Khung hướng dẫn khu vực khách hàng -->
             <div class="demo-account-hint">
                 <div class="d-flex align-items-center mb-1">
                     <i class="fa-solid fa-circle-info me-2"></i>
-                    <strong>Hỗ trợ đăng nhập:</strong>
+                    <strong>Khu vực tài khoản Khách hàng:</strong>
                 </div>
-                <div class="ms-4">
-                    <div>• <b>Admin:</b> <code class="fw-bold text-dark">admin</code> / <code class="fw-bold text-dark">123456</code></div>
-                    <div>• <b>Khách hàng:</b> Đăng nhập bằng tài khoản đã đăng ký trong CSDL</div>
+                <div class="ms-4 small">
+                    <div>• Đăng nhập bằng tên đăng nhập hoặc email đã đăng ký để mua hàng &amp; theo dõi đơn.</div>
+                    <div>• Quản trị viên / Nhân viên vui lòng dùng <a href="index.php?action=admin-login" class="fw-bold text-primary text-decoration-none">Cổng đăng nhập Quản trị</a>.</div>
                 </div>
             </div>
 
@@ -63,9 +63,9 @@ $alertIcon = $alertType === 'success'
                 </div>
             <?php endif; ?>
 
-            <!-- Form Đăng nhập (gửi dữ liệu về AuthController::login) -->
+            <!-- Form Đăng nhập Khách hàng (gửi dữ liệu về AuthController::login) -->
             <form id="loginForm" method="post" action="index.php?action=login">
-                <?= csrf_field() ?>
+                <?= csrf_field('customer') ?>
                 <!-- Lưu URL cần quay lại sau khi đăng nhập thành công -->
                 <input type="hidden" name="redirect" value="<?= e($redirectParam) ?>">
 
@@ -79,7 +79,7 @@ $alertIcon = $alertType === 'success'
                            id="loginUsername"
                            name="login"
                            value="<?= e($oldLogin) ?>"
-                           placeholder="Nhập 'admin' hoặc tài khoản / email đã đăng ký..."
+                           placeholder="Nhập tên đăng nhập hoặc email khách hàng..."
                            required
                            autofocus>
                 </div>
@@ -102,10 +102,10 @@ $alertIcon = $alertType === 'success'
                     </div>
                 </div>
 
-                <!-- Điền nhanh tài khoản demo -->
+                <!-- Liên kết Cổng Quản trị riêng biệt -->
                 <div class="d-flex justify-content-end align-items-center mb-4">
-                    <a href="javascript:void(0)" class="small text-primary text-decoration-none" onclick="fillDemoCredentials()">
-                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i> Điền nhanh tài khoản Admin
+                    <a href="index.php?action=admin-login" target="_blank" rel="noopener" class="small text-secondary text-decoration-none">
+                        <i class="fa-solid fa-user-shield me-1 text-primary"></i> Đăng nhập Cổng Quản trị (Admin / Nhân viên)
                     </a>
                 </div>
 

@@ -2219,21 +2219,31 @@ function kiemTraDangNhap() {
 }
 
 /**
- * 3. kiemTraQuyenAdmin(): Kiểm tra có quyền Quản trị viên (Admin) hay không
- * Trả về: true nếu là Admin, false nếu không phải
+ * 3. kiemTraQuyenAdmin(): Kiểm tra có quyền truy cập Cổng Quản trị (Admin hoặc Nhân viên) hay không
+ * Trả về: true nếu là Admin hoặc Nhân viên (staff), false nếu không phải
  */
 function kiemTraQuyenAdmin() {
     const user = getCurrentUser();
-    return (kiemTraDangNhap() && user.role === 'admin');
+    return (kiemTraDangNhap() && (user.role === 'admin' || user.role === 'staff'));
+}
+
+/**
+ * 3b. coQuyenQuanTri(permission): Kiểm tra tài khoản Quản trị / Nhân viên có quyền truy cập một mục cụ thể hay không
+ */
+function coQuyenQuanTri(permission) {
+    const user = getCurrentUser();
+    if (!kiemTraQuyenAdmin()) return false;
+    if (user.role === 'admin') return true;
+    return Array.isArray(user.permissions) && user.permissions.includes(permission);
 }
 
 /**
  * 4. kiemTraQuyenKhachHang(): Kiểm tra có phải Khách hàng thông thường hay không
- * Trả về: true nếu là Khách hàng (đã đăng nhập và role !== 'admin')
+ * Trả về: true nếu là Khách hàng (đã đăng nhập và role === 'customer')
  */
 function kiemTraQuyenKhachHang() {
     const user = getCurrentUser();
-    return (kiemTraDangNhap() && user.role !== 'admin');
+    return (kiemTraDangNhap() && user.role === 'customer');
 }
 
 /**
@@ -2552,16 +2562,21 @@ function updateAuthUI() {
     }
 }
 
-// Xử lý đăng xuất an toàn (gửi POST đến AuthController::logout kèm token CSRF)
-function handleLogout() {
-    if (!confirm('Bạn có chắc chắn muốn đăng xuất tài khoản?')) {
+// Xử lý đăng xuất an toàn ĐỘC LẬP THEO KHU VỰC (Admin chỉ đăng xuất Admin, Khách hàng chỉ đăng xuất Khách hàng)
+function handleLogout(area) {
+    const targetArea = area || (typeof window.AUTH_AREA !== 'undefined' ? window.AUTH_AREA : 'customer');
+    const confirmMsg = targetArea === 'admin'
+        ? 'Bạn có chắc chắn muốn đăng xuất khỏi Cổng Quản trị? (Phiên khách hàng ở tab khác sẽ không bị ảnh hưởng)'
+        : 'Bạn có chắc chắn muốn đăng xuất tài khoản Khách hàng?';
+
+    if (!confirm(confirmMsg)) {
         return;
     }
 
     const csrfMeta = document.querySelector('meta[name="csrf-token"]');
     const form = document.createElement('form');
     form.method = 'POST';
-    form.action = 'index.php?action=logout';
+    form.action = (targetArea === 'admin') ? 'index.php?action=admin-logout' : 'index.php?action=logout';
     form.style.display = 'none';
 
     const tokenInput = document.createElement('input');
@@ -2578,15 +2593,8 @@ function handleLogout() {
 function checkAdminAccess() {
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('action') === 'admin') {
-        // Chưa đăng nhập -> Chuyển về login
-        if (!kiemTraDangNhap()) {
-            chuyenDenTrangDangNhap('Vui lòng đăng nhập tài khoản Quản trị để tiếp tục.', 'index.php?action=admin');
-            return false;
-        }
-        // Đã đăng nhập nhưng là khách hàng thông thường -> Từ chối quyền và về trang chủ
         if (!kiemTraQuyenAdmin()) {
-            alert('Cảnh báo: Bạn không có quyền truy cập trang Quản trị! Chức năng này chỉ dành riêng cho Admin.');
-            window.location.href = 'index.php';
+            window.location.href = 'index.php?action=admin-login&msg=' + encodeURIComponent('Vui lòng đăng nhập tài khoản Quản trị hoặc Nhân viên để tiếp tục.');
             return false;
         }
     }

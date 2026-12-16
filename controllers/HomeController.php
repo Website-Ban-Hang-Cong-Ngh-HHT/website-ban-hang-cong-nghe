@@ -14,29 +14,21 @@ class HomeController
         require_once PATH_VIEW . 'main.php';
     }
 
-    // 2. Trang quản trị hệ thống dành cho Admin (bắt buộc đăng nhập quyền admin)
+    // 2. Trang quản trị hệ thống dành cho Admin / Nhân viên (dùng phiên TECHSTORE_ADMIN_SESSID độc lập)
     public function admin()
     {
-        // 1. Kiểm tra đăng nhập
-        if (!is_logged_in()) {
-            flash_set('error', 'Vui lòng đăng nhập tài khoản Admin để truy cập trang quản trị!');
-            redirect('index.php?action=login&redirect=' . urlencode('index.php?action=admin') . '&msg=' . urlencode('Vui lòng đăng nhập tài khoản Admin để truy cập trang quản trị!'));
+        // Chống lưu bộ nhớ đệm (Cache) để khi đăng xuất không thể bấm Back quay lại trang quản trị
+        set_no_cache_headers();
+
+        // Kiểm tra phiên đăng nhập Quản trị / Nhân viên hợp lệ
+        if (!is_admin_logged_in()) {
+            flash_set('error', 'Vui lòng đăng nhập tài khoản Admin hoặc Nhân viên để truy cập trang quản trị!', 'admin');
+            redirect('index.php?action=admin-login&msg=' . urlencode('Vui lòng đăng nhập tài khoản Admin hoặc Nhân viên để truy cập trang quản trị!'));
             exit;
         }
 
-        // 2. Kiểm tra phân quyền Admin (khách hàng không được phép truy cập)
-        if (!is_admin()) {
-            flash_set('error', 'Cảnh báo: Bạn không có quyền truy cập trang Quản trị! Chức năng này chỉ dành riêng cho Admin.');
-            redirect('index.php');
-            exit;
-        }
-
-        // Chống lưu bộ nhớ đệm (Cache) để khi đăng xuất không thể back lại bằng nút quay lại trình duyệt
-        if (!headers_sent()) {
-            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-            header("Cache-Control: post-check=0, pre-check=0", false);
-            header("Pragma: no-cache");
-        }
+        $adminUser        = current_admin();
+        $adminPermissions = admin_permissions((string) ($adminUser['role'] ?? ''));
 
         // Danh sách khách hàng thật từ MySQL để hiển thị ở tab "Quản lý khách hàng"
         $customers = array_map(static function (array $user): array {
@@ -109,21 +101,16 @@ class HomeController
         require_once PATH_VIEW . 'main.php';
     }
 
-    // 3. Trang thanh toán Shopee (Shopee Checkout) - Bắt buộc đăng nhập
+    // 3. Trang thanh toán Shopee (Shopee Checkout) - Bắt buộc đăng nhập Khách hàng
     public function checkout()
     {
-        // Kiểm tra bắt buộc đăng nhập đối với khách hàng
-        if (!is_logged_in()) {
-            flash_set('error', 'Vui lòng đăng nhập để sử dụng chức năng thanh toán đơn hàng!');
-            redirect('index.php?action=login&redirect=' . urlencode('index.php?action=checkout') . '&msg=' . urlencode('Vui lòng đăng nhập để sử dụng chức năng thanh toán đơn hàng!'));
-            exit;
-        }
+        set_no_cache_headers();
 
-        // Chống lưu bộ nhớ đệm
-        if (!headers_sent()) {
-            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-            header("Cache-Control: post-check=0, pre-check=0", false);
-            header("Pragma: no-cache");
+        // Kiểm tra bắt buộc đăng nhập phiên Khách hàng độc lập
+        if (!is_customer_logged_in()) {
+            flash_set('error', 'Vui lòng đăng nhập tài khoản khách hàng để sử dụng chức năng thanh toán đơn hàng!', 'customer');
+            redirect('index.php?action=login&redirect=' . urlencode('index.php?action=checkout') . '&msg=' . urlencode('Vui lòng đăng nhập tài khoản khách hàng để sử dụng chức năng thanh toán đơn hàng!'));
+            exit;
         }
 
         $title = 'Thanh Toán - TECH STORE';
@@ -134,9 +121,11 @@ class HomeController
     // 4. Chuyển hướng về trang thanh toán chính
     public function checkoutConfirm()
     {
-        if (!is_logged_in()) {
-            flash_set('error', 'Vui lòng đăng nhập để thanh toán đơn hàng!');
-            redirect('index.php?action=login&redirect=' . urlencode('index.php?action=checkout') . '&msg=' . urlencode('Vui lòng đăng nhập để thanh toán đơn hàng!'));
+        set_no_cache_headers();
+
+        if (!is_customer_logged_in()) {
+            flash_set('error', 'Vui lòng đăng nhập tài khoản khách hàng để thanh toán đơn hàng!', 'customer');
+            redirect('index.php?action=login&redirect=' . urlencode('index.php?action=checkout') . '&msg=' . urlencode('Vui lòng đăng nhập tài khoản khách hàng để thanh toán đơn hàng!'));
             exit;
         }
         if (!headers_sent()) {
@@ -147,29 +136,24 @@ class HomeController
         exit;
     }
 
-    // 5. Trang theo dõi giao hàng dành cho khách hàng - Bắt buộc đăng nhập
+    // 5. Trang theo dõi giao hàng dành cho khách hàng - Bắt buộc đăng nhập Khách hàng
     public function orderTracking()
     {
-        // 1. Kiểm tra đăng nhập bắt buộc
-        if (!is_logged_in()) {
+        set_no_cache_headers();
+
+        // 1. Kiểm tra đăng nhập phiên Khách hàng bắt buộc
+        if (!is_customer_logged_in()) {
             $redirectTarget = 'index.php?action=order-tracking';
             if (!empty($_GET['id'])) {
                 $redirectTarget .= '&id=' . urlencode($_GET['id']);
             }
-            flash_set('error', 'Vui lòng đăng nhập để theo dõi tình trạng giao hàng!');
-            redirect('index.php?action=login&redirect=' . urlencode($redirectTarget) . '&msg=' . urlencode('Vui lòng đăng nhập để theo dõi tình trạng giao hàng!'));
+            flash_set('error', 'Vui lòng đăng nhập tài khoản khách hàng để theo dõi tình trạng giao hàng!', 'customer');
+            redirect('index.php?action=login&redirect=' . urlencode($redirectTarget) . '&msg=' . urlencode('Vui lòng đăng nhập tài khoản khách hàng để theo dõi tình trạng giao hàng!'));
             exit;
         }
 
-        // 2. Chống lưu cache trình duyệt
-        if (!headers_sent()) {
-            header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
-            header("Cache-Control: post-check=0, pre-check=0", false);
-            header("Pragma: no-cache");
-        }
-
-        // 3. Xử lý tra cứu đơn hàng qua OrderModel (chuẩn MVC)
-        $nguoiDungHienTai = current_user();
+        // 2. Xử lý tra cứu đơn hàng qua OrderModel (chuẩn MVC)
+        $nguoiDungHienTai = current_customer();
         $maDonHangCanTim  = ltrim(trim((string) ($_GET['id'] ?? '')), '#');
         $soDienThoai      = trim((string) ($_GET['phone'] ?? ''));
 
@@ -189,8 +173,7 @@ class HomeController
                         $sdtTrongDb   = trim((string) ($dongDuLieu['phone'] ?? ''));
                         $emailTrongDb = strtolower(trim((string) ($dongDuLieu['email'] ?? '')));
 
-                        $isOwner = is_admin()
-                            || ($emailTrongDb !== '' && $emailUser !== '' && $emailTrongDb === $emailUser)
+                        $isOwner = ($emailTrongDb !== '' && $emailUser !== '' && $emailTrongDb === $emailUser)
                             || ($sdtTrongDb !== '' && $phoneUser !== '' && $sdtTrongDb === $phoneUser);
 
                         if (!$isOwner) {
@@ -203,10 +186,8 @@ class HomeController
                     }
                 }
 
-                // Danh sách đơn hàng MySQL của chính tài khoản đang đăng nhập
-                $rawMine = is_admin()
-                    ? $orderModel->allOrders()
-                    : $orderModel->findByCustomer($emailUser, $phoneUser);
+                // Danh sách đơn hàng MySQL của chính khách hàng đang đăng nhập
+                $rawMine = $orderModel->findByCustomer($emailUser, $phoneUser);
 
                 foreach ($rawMine as $row) {
                     $items = json_decode((string) ($row['items'] ?? '[]'), true);
